@@ -1,0 +1,8 @@
+dist
+coverage
+.tsbuild
+test-results
+playwright-report
+pnpm-lock.yaml
+# Kept as written; reflowing the spec's tables makes its history unreadable.
+SPEC.md

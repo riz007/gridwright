@@ -1,0 +1,44 @@
+{
+  "name": "@gridwright/core",
+  "version": "0.0.0",
+  "description": "Framework-agnostic geometry, navigation, selection and clipboard engine for accessible virtualized grids.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@gridwright/source": "./src/index.ts",
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -b"
+  },
+  "keywords": [
+    "grid",
+    "datagrid",
+    "virtualization",
+    "accessibility",
+    "headless"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gridwright/gridwright.git",
+    "directory": "packages/core"
+  }
+}
