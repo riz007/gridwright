@@ -1,8 +1,17 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/core" },
-    { "path": "packages/react" },
-    { "path": "apps/playground" }
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/react"
+    },
+    {
+      "path": "apps/playground"
+    },
+    {
+      "path": "packages/bench"
+    }
   ]
 }

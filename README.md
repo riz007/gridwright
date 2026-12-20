@@ -3,7 +3,12 @@
 A headless, virtualized data grid engine for React where accessibility is a
 requirement, not a feature flag.
 
-> **Status: pre-alpha.** The API will change. Nothing is published yet.
+> **Status: alpha.** `0.1.0-alpha.0` is the first prerelease, published under
+> the `alpha` tag. The API will change; pin the exact version.
+
+```bash
+npm install @gridwright/react@alpha
+```
 
 TanStack Table gives you a great headless table model and leaves virtualization,
 keyboard navigation, selection and clipboard to you. Canvas grids are fast but
@@ -30,7 +35,7 @@ already use.
 - SSR: a deterministic first window that hydrates without mismatches
 
 Not yet: editing, live-region announcements, column pinning/resize/reorder,
-sort and filter hooks. See [SPEC.md](SPEC.md) §14 for the milestone plan.
+sort and filter hooks.
 
 ## Sketch
 
@@ -112,11 +117,15 @@ pnpm e2e          # Playwright; PW_CHANNEL=chrome uses your installed Chrome
 ```
 
 ```bash
+pnpm bench        # performance budgets from SPEC §11; see packages/bench/README.md
+```
+
+```bash
 pnpm format       # Prettier; CI runs format:check and fails on drift
 ```
 
 ```bash
-pnpm ci           # everything CI runs
+pnpm run ci       # everything CI runs (plain `pnpm ci` is pnpm's clean install)
 ```
 
 ## License

@@ -22,6 +22,14 @@ export default defineConfig({
           environment: "jsdom",
         },
       },
+      {
+        extends: true,
+        test: {
+          name: "bench",
+          include: ["packages/bench/src/**/*.test.ts"],
+          environment: "node",
+        },
+      },
     ],
     coverage: {
       provider: "v8",

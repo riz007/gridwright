@@ -44,3 +44,30 @@ test("scroll-compensation: content stays put while rows above are measured", asy
   for (let i = 0; i < 40; i++) await scrollBy(40);
   expect(await offsetOfWatched()).toBe(before);
 });
+
+// Chrome reports this as a window "error" event rather than an exception, so
+// error trackers in real apps (Sentry and the like) pick it up as a crash.
+test("measuring rows does not trip the ResizeObserver loop error", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const errors: string[] = [];
+    (window as unknown as { __errors: string[] }).__errors = errors;
+    window.addEventListener("error", (event) => errors.push(event.message));
+  });
+  await open(page, "?variable=1");
+
+  // Jumps land on unmeasured rows; steps measure rows in the overscan band.
+  for (const top of [50_000, 120_000, 400_000, 90_000]) {
+    await scrollGridTo(page, top);
+    for (let i = 0; i < 10; i++) {
+      await grid(page).evaluate((el) => (el.scrollTop -= 60));
+      await settle(page);
+    }
+  }
+
+  const errors = await page.evaluate(
+    () => (window as unknown as { __errors: string[] }).__errors,
+  );
+  expect(errors).toEqual([]);
+});

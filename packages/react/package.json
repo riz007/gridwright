@@ -1,6 +1,6 @@
 {
   "name": "@gridwright/react",
-  "version": "0.0.0",
+  "version": "0.1.0-alpha.0",
   "description": "React bindings for @gridwright/core.",
   "license": "MIT",
   "type": "module",
@@ -23,7 +23,8 @@
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [
-    "dist"
+    "dist",
+    "README.md"
   ],
   "scripts": {
     "build": "tsup",
@@ -37,7 +38,37 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gridwright/gridwright.git",
+    "url": "git+https://github.com/riz007/gridwright.git",
     "directory": "packages/react"
-  }
+  },
+  "homepage": "https://github.com/riz007/gridwright/tree/main/packages/react#readme",
+  "bugs": {
+    "url": "https://github.com/riz007/gridwright/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha",
+    "exports": {
+      ".": {
+        "import": {
+          "types": "./dist/index.d.ts",
+          "default": "./dist/index.js"
+        },
+        "require": {
+          "types": "./dist/index.d.cts",
+          "default": "./dist/index.cjs"
+        }
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "keywords": [
+    "react",
+    "grid",
+    "datagrid",
+    "virtualization",
+    "accessibility",
+    "headless",
+    "hooks"
+  ]
 }

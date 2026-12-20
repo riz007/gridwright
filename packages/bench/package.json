@@ -1,0 +1,22 @@
+{
+  "name": "@gridwright/bench",
+  "private": true,
+  "type": "module",
+  "description": "Benchmark harness. Builds the scenario page, drives it with Playwright and writes a report.",
+  "scripts": {
+    "bench": "node src/run.ts",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@gridwright/core": "workspace:*",
+    "@gridwright/react": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.4"
+  }
+}
