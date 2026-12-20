@@ -1,0 +1,97 @@
+import { defineConfig } from "vitepress";
+
+const repo = "https://github.com/riz007/gridwright";
+
+export default defineConfig({
+  title: "gridwright",
+  description:
+    "A headless, virtualized data grid for React where accessibility is a requirement, not a feature flag.",
+  // GitHub Pages serves project sites from /<repo>/; set DOCS_BASE there.
+  base: process.env.DOCS_BASE ?? "/",
+  cleanUrls: true,
+  lastUpdated: true,
+
+  head: [
+    [
+      "link",
+      { rel: "icon", href: `${process.env.DOCS_BASE ?? "/"}favicon.svg` },
+    ],
+  ],
+
+  themeConfig: {
+    logo: "/favicon.svg",
+    nav: [
+      { text: "Guide", link: "/guide/introduction", activeMatch: "/guide/" },
+      { text: "API", link: "/api/react", activeMatch: "/api/" },
+      { text: "Benchmarks", link: "/benchmarks" },
+      {
+        text: "0.1.0-alpha.0",
+        items: [
+          {
+            text: "npm: @gridwright/react",
+            link: "https://www.npmjs.com/package/@gridwright/react",
+          },
+          {
+            text: "npm: @gridwright/core",
+            link: "https://www.npmjs.com/package/@gridwright/core",
+          },
+        ],
+      },
+    ],
+
+    sidebar: {
+      "/guide/": [
+        {
+          text: "Start here",
+          items: [
+            { text: "Introduction", link: "/guide/introduction" },
+            { text: "Getting started", link: "/guide/getting-started" },
+          ],
+        },
+        {
+          text: "Guides",
+          items: [
+            {
+              text: "Rows of different heights",
+              link: "/guide/variable-row-heights",
+            },
+            { text: "Keyboard", link: "/guide/keyboard" },
+            {
+              text: "Selection and clipboard",
+              link: "/guide/selection-and-clipboard",
+            },
+            { text: "Server rendering", link: "/guide/ssr" },
+            { text: "Accessibility", link: "/guide/accessibility" },
+          ],
+        },
+      ],
+      "/api/": [
+        {
+          text: "API reference",
+          items: [
+            { text: "@gridwright/react", link: "/api/react" },
+            { text: "@gridwright/core", link: "/api/core" },
+          ],
+        },
+      ],
+    },
+
+    socialLinks: [{ icon: "github", link: repo }],
+    editLink: {
+      pattern: `${repo}/edit/main/apps/docs/:path`,
+      text: "Edit this page on GitHub",
+    },
+    search: { provider: "local" },
+    footer: {
+      message: "Released under the MIT License.",
+    },
+  },
+
+  vite: {
+    // Resolve the workspace packages to their TypeScript source, like the
+    // playground does, so the live demos always run the code in this repo.
+    resolve: { conditions: ["@gridwright/source"] },
+    esbuild: { jsx: "automatic" },
+    ssr: { noExternal: ["@gridwright/core", "@gridwright/react"] },
+  },
+});

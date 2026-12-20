@@ -1,0 +1,20 @@
+{
+  "name": "docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev --port 5277 --strictPort",
+    "build": "vitepress build",
+    "preview": "vitepress preview --port 5277"
+  },
+  "dependencies": {
+    "@gridwright/core": "workspace:*",
+    "@gridwright/react": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.4",
+    "vue": "^3.5.48"
+  }
+}

@@ -8,3 +8,4 @@ playwright-report
 bench-results
 .tsbuild
 .claude/settings.local.json
+apps/docs/.vitepress/cache

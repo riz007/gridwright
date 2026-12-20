@@ -22,6 +22,7 @@ jobs:
       - run: pnpm coverage
       - run: pnpm build
       - run: pnpm size
+      - run: pnpm docs:build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
       - uses: actions/upload-artifact@v4

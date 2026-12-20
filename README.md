@@ -117,6 +117,10 @@ pnpm e2e          # Playwright; PW_CHANNEL=chrome uses your installed Chrome
 ```
 
 ```bash
+pnpm docs:dev     # documentation site on http://localhost:5277
+```
+
+```bash
 pnpm bench        # performance budgets from SPEC §11; see packages/bench/README.md
 ```
 

@@ -1,0 +1,82 @@
+:root {
+  --vp-c-brand-1: #1a56db;
+  --vp-c-brand-2: #1e4fc4;
+  --vp-c-brand-3: #1a56db;
+}
+
+.dark {
+  --vp-c-brand-1: #7aa2ff;
+  --vp-c-brand-2: #5f8cff;
+  --vp-c-brand-3: #3b6ff0;
+}
+
+/* The demo grid. This is also a working example of the styles a consumer
+   has to provide; see guide/getting-started. */
+
+.gw-demo-host {
+  margin: 16px 0;
+}
+
+.gw-grid {
+  height: 380px;
+  overflow: auto;
+  position: relative;
+  contain: strict;
+  overflow-anchor: none;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.gw-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--vp-c-bg-soft);
+}
+
+.gw-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+}
+
+.gw-header .gw-row {
+  position: static;
+  height: 100%;
+}
+
+.gw-cell {
+  flex: none;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border-right: 1px solid var(--vp-c-divider);
+  border-bottom: 1px solid var(--vp-c-divider);
+  white-space: pre-wrap;
+  overflow: hidden;
+  outline: none;
+  color: var(--vp-c-text-1);
+}
+
+.gw-header-cell {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.gw-cell[aria-selected="true"] {
+  background: var(--vp-c-brand-soft);
+}
+
+.gw-cell[tabindex="0"]:focus {
+  box-shadow: inset 0 0 0 2px var(--vp-c-brand-1);
+}
+
+.vp-doc .gw-status,
+.gw-status {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+}

@@ -9,6 +9,8 @@
   "scripts": {
     "build": "pnpm -r --filter './packages/*' build",
     "dev": "pnpm --filter playground dev",
+    "docs:dev": "pnpm --filter docs dev",
+    "docs:build": "pnpm --filter docs build",
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
@@ -16,7 +18,7 @@
     "e2e": "playwright test",
     "bench": "pnpm --filter @gridwright/bench bench",
     "check:core-deps": "node scripts/check-core-deps.mjs",
-    "ci": "pnpm format:check && pnpm check:core-deps && pnpm typecheck && pnpm coverage && pnpm build && pnpm size && pnpm e2e",
+    "ci": "pnpm format:check && pnpm check:core-deps && pnpm typecheck && pnpm coverage && pnpm build && pnpm size && pnpm docs:build && pnpm e2e",
     "size": "size-limit",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
