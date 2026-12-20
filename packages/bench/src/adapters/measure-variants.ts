@@ -1,9 +1,9 @@
-// Two alternatives to the shared ResizeObserver that @gridwright/react ships,
+// Two alternatives to the shared ResizeObserver that @gridwright-js/react ships,
 // kept here only to measure which way of observing rows is cheapest. Both
 // follow the shipped hook's shape (a fresh ref callback per render) so the
 // comparison is between measuring strategies and nothing else.
 
-import type { GridInstance } from "@gridwright/core";
+import type { GridInstance } from "@gridwright-js/core";
 import {
   useCallback,
   useLayoutEffect,

@@ -1,7 +1,7 @@
-# @gridwright/core
+# @gridwright-js/core
 
 The framework-free engine behind
-[`@gridwright/react`](https://www.npmjs.com/package/@gridwright/react):
+[`@gridwright-js/react`](https://www.npmjs.com/package/@gridwright-js/react):
 virtualization geometry, keyboard navigation, selection and clipboard
 serialization for accessible data grids. No dependencies, no DOM access, no
 React.
@@ -10,19 +10,19 @@ React.
 > `@alpha` and pin the exact version.
 
 ```bash
-npm install @gridwright/core@alpha
+npm install @gridwright-js/core@alpha
 ```
 
 **[Documentation](https://riz007.github.io/gridwright/)** · [API reference](https://riz007.github.io/gridwright/api/core)
 
-If you use React, install `@gridwright/react` instead; it depends on this
+If you use React, install `@gridwright-js/react` instead; it depends on this
 package. Use core directly to write bindings for another framework, or to use
 a piece on its own.
 
 ## The grid store
 
 ```ts
-import { createGrid } from "@gridwright/core";
+import { createGrid } from "@gridwright-js/core";
 
 const grid = createGrid({
   rowCount: 1_000_000,

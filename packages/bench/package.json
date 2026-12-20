@@ -1,5 +1,5 @@
 {
-  "name": "@gridwright/bench",
+  "name": "@gridwright-js/bench",
   "private": true,
   "type": "module",
   "description": "Benchmark harness. Builds the scenario page, drives it with Playwright and writes a report.",
@@ -8,8 +8,8 @@
     "dev": "vite"
   },
   "dependencies": {
-    "@gridwright/core": "workspace:*",
-    "@gridwright/react": "workspace:*",
+    "@gridwright-js/core": "workspace:*",
+    "@gridwright-js/react": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

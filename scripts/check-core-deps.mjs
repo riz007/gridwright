@@ -1,4 +1,4 @@
-// @gridwright/core must ship with zero runtime dependencies.
+// @gridwright-js/core must ship with zero runtime dependencies.
 import { readFileSync } from "node:fs";
 
 const pkg = JSON.parse(
@@ -16,7 +16,9 @@ const offenders = [
 );
 
 if (offenders.length > 0) {
-  console.error("@gridwright/core must not have runtime dependencies. Found:");
+  console.error(
+    "@gridwright-js/core must not have runtime dependencies. Found:",
+  );
   for (const line of offenders) console.error(`  ${line}`);
   process.exit(1);
 }

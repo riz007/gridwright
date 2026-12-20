@@ -1,4 +1,4 @@
-import type { CellAddress, GridInstance } from "@gridwright/core";
+import type { CellAddress, GridInstance } from "@gridwright-js/core";
 
 /**
  * The few DOM handles the bindings need: the scroll container, to move it,

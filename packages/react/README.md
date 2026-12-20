@@ -1,4 +1,4 @@
-# @gridwright/react
+# @gridwright-js/react
 
 Headless, virtualized data grid hooks for React 19, built so that keyboard and
 screen-reader users get a working grid at a million rows.
@@ -7,7 +7,7 @@ screen-reader users get a working grid at a million rows.
 > `@alpha` and pin the exact version.
 
 ```bash
-npm install @gridwright/react@alpha
+npm install @gridwright-js/react@alpha
 ```
 
 **[Documentation and live demo](https://riz007.github.io/gridwright/)**
@@ -39,7 +39,7 @@ import {
   useGridNavigation,
   useRowVirtualizer,
   type CellChange,
-} from "@gridwright/react";
+} from "@gridwright-js/react";
 
 const ROW_HEIGHT = 32;
 const HEADER_HEIGHT = 36;
@@ -186,7 +186,7 @@ same frame, so the content you're looking at doesn't jump.
 | `useGridState(grid)`          | `{ active, selection, editing }`.                                    |
 
 All state lives in a framework-free store from
-[`@gridwright/core`](https://www.npmjs.com/package/@gridwright/core), which
+[`@gridwright-js/core`](https://www.npmjs.com/package/@gridwright-js/core), which
 you can also use directly.
 
 ## License

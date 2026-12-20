@@ -28,12 +28,12 @@ export default defineConfig({
         text: "0.1.0-alpha.0",
         items: [
           {
-            text: "npm: @gridwright/react",
-            link: "https://www.npmjs.com/package/@gridwright/react",
+            text: "npm: @gridwright-js/react",
+            link: "https://www.npmjs.com/package/@gridwright-js/react",
           },
           {
-            text: "npm: @gridwright/core",
-            link: "https://www.npmjs.com/package/@gridwright/core",
+            text: "npm: @gridwright-js/core",
+            link: "https://www.npmjs.com/package/@gridwright-js/core",
           },
         ],
       },
@@ -69,8 +69,8 @@ export default defineConfig({
         {
           text: "API reference",
           items: [
-            { text: "@gridwright/react", link: "/api/react" },
-            { text: "@gridwright/core", link: "/api/core" },
+            { text: "@gridwright-js/react", link: "/api/react" },
+            { text: "@gridwright-js/core", link: "/api/core" },
           ],
         },
       ],
@@ -90,8 +90,8 @@ export default defineConfig({
   vite: {
     // Resolve the workspace packages to their TypeScript source, like the
     // playground does, so the live demos always run the code in this repo.
-    resolve: { conditions: ["@gridwright/source"] },
+    resolve: { conditions: ["@gridwright-js/source"] },
     esbuild: { jsx: "automatic" },
-    ssr: { noExternal: ["@gridwright/core", "@gridwright/react"] },
+    ssr: { noExternal: ["@gridwright-js/core", "@gridwright-js/react"] },
   },
 });

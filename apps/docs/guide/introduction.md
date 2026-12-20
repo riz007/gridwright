@@ -35,10 +35,10 @@ behind them, and it leaves rendering and styling to you.
 
 ## What's in the box
 
-| Package                           | What it does                                                                                                                          |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@gridwright/react`](/api/react) | Hooks and prop getters for React 19. This is what you install.                                                                        |
-| [`@gridwright/core`](/api/core)   | The engine behind the hooks: geometry, keyboard resolution, selection and clipboard serialization. No dependencies, no DOM, no React. |
+| Package                              | What it does                                                                                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@gridwright-js/react`](/api/react) | Hooks and prop getters for React 19. This is what you install.                                                                        |
+| [`@gridwright-js/core`](/api/core)   | The engine behind the hooks: geometry, keyboard resolution, selection and clipboard serialization. No dependencies, no DOM, no React. |
 
 What works in this release:
 

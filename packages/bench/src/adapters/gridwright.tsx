@@ -1,11 +1,11 @@
-import type { VirtualItem } from "@gridwright/core";
+import type { VirtualItem } from "@gridwright-js/core";
 import {
   useColumnVirtualizer,
   useGrid,
   useGridNavigation,
   useRowMeasurement,
   useRowVirtualizer,
-} from "@gridwright/react";
+} from "@gridwright-js/react";
 import { useCallback, useRef } from "react";
 import { cellValue, columnLabel } from "../data";
 import type { MeasureStrategy, Scenario } from "../scenario";

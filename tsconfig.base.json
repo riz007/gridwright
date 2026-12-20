@@ -16,6 +16,6 @@
     "declarationMap": true,
     "composite": true,
     "jsx": "react-jsx",
-    "customConditions": ["@gridwright/source"]
+    "customConditions": ["@gridwright-js/source"]
   }
 }

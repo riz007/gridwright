@@ -62,10 +62,10 @@ importers:
 
   apps/docs:
     dependencies:
-      '@gridwright/core':
+      '@gridwright-js/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@gridwright/react':
+      '@gridwright-js/react':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -84,10 +84,10 @@ importers:
 
   apps/playground:
     dependencies:
-      '@gridwright/core':
+      '@gridwright-js/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@gridwright/react':
+      '@gridwright-js/react':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -106,10 +106,10 @@ importers:
 
   packages/bench:
     dependencies:
-      '@gridwright/core':
+      '@gridwright-js/core':
         specifier: workspace:*
         version: link:../core
-      '@gridwright/react':
+      '@gridwright-js/react':
         specifier: workspace:*
         version: link:../react
       react:
@@ -136,7 +136,7 @@ importers:
 
   packages/react:
     dependencies:
-      '@gridwright/core':
+      '@gridwright-js/core':
         specifier: workspace:*
         version: link:../core
       react:

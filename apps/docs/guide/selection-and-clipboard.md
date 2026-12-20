@@ -18,7 +18,7 @@ same as selecting one. To show selection, style
 use `countCells`, which counts cells covered by overlapping ranges once:
 
 ```ts
-import { countCells } from "@gridwright/core";
+import { countCells } from "@gridwright-js/core";
 
 countCells(selection); // e.g. 1,250
 ```

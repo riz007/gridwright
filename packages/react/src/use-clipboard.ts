@@ -5,7 +5,7 @@ import {
   toRect,
   type CellChange,
   type GridInstance,
-} from "@gridwright/core";
+} from "@gridwright-js/core";
 import { useMemo, type ClipboardEvent } from "react";
 
 export interface ClipboardOptions {

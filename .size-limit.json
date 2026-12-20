@@ -1,13 +1,13 @@
 [
   {
-    "name": "@gridwright/core",
+    "name": "@gridwright-js/core",
     "path": "packages/core/dist/index.js",
     "limit": "12 kB"
   },
   {
-    "name": "@gridwright/react",
+    "name": "@gridwright-js/react",
     "path": "packages/react/dist/index.js",
     "limit": "6 kB",
-    "ignore": ["react", "@gridwright/core"]
+    "ignore": ["react", "@gridwright-js/core"]
   }
 ]

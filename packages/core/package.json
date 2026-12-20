@@ -1,5 +1,5 @@
 {
-  "name": "@gridwright/core",
+  "name": "@gridwright-js/core",
   "version": "0.1.0-alpha.0",
   "description": "Framework-agnostic geometry, navigation, selection and clipboard engine for accessible virtualized grids.",
   "license": "MIT",
@@ -7,7 +7,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@gridwright/source": "./src/index.ts",
+      "@gridwright-js/source": "./src/index.ts",
       "import": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"

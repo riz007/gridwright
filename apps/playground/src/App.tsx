@@ -1,4 +1,4 @@
-import type { CellChange } from "@gridwright/core";
+import type { CellChange } from "@gridwright-js/core";
 import { useCallback, useState } from "react";
 import { columnLabel, generatedValue } from "./data";
 import { Grid } from "./Grid";

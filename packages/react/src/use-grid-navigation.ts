@@ -2,7 +2,7 @@ import {
   contains,
   type CellAddress,
   type GridInstance,
-} from "@gridwright/core";
+} from "@gridwright-js/core";
 import {
   useCallback,
   useMemo,

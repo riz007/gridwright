@@ -4,7 +4,7 @@ import {
   type GridOptions,
   type GridState,
   type VirtualItem,
-} from "@gridwright/core";
+} from "@gridwright-js/core";
 import { useState, useSyncExternalStore } from "react";
 
 /**

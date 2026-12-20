@@ -2,7 +2,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
-    conditions: ["@gridwright/source"],
+    conditions: ["@gridwright-js/source"],
   },
   test: {
     projects: [

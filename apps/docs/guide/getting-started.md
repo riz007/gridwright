@@ -5,20 +5,20 @@
 ::: code-group
 
 ```bash [npm]
-npm install @gridwright/react@alpha
+npm install @gridwright-js/react@alpha
 ```
 
 ```bash [pnpm]
-pnpm add @gridwright/react@alpha
+pnpm add @gridwright-js/react@alpha
 ```
 
 ```bash [yarn]
-yarn add @gridwright/react@alpha
+yarn add @gridwright-js/react@alpha
 ```
 
 :::
 
-`@gridwright/core` comes with it. React 19 is a peer dependency.
+`@gridwright-js/core` comes with it. React 19 is a peer dependency.
 
 ## A first grid
 
@@ -33,7 +33,7 @@ import {
   useGridNavigation,
   useRowVirtualizer,
   type VirtualItem,
-} from "@gridwright/react";
+} from "@gridwright-js/react";
 
 const ROW_HEIGHT = 32;
 const HEADER_HEIGHT = 34;

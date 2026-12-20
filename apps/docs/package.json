@@ -8,8 +8,8 @@
     "preview": "vitepress preview --port 5277"
   },
   "dependencies": {
-    "@gridwright/core": "workspace:*",
-    "@gridwright/react": "workspace:*",
+    "@gridwright-js/core": "workspace:*",
+    "@gridwright-js/react": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

@@ -19,4 +19,4 @@ export type {
   GridOptions,
   GridState,
   VirtualItem,
-} from "@gridwright/core";
+} from "@gridwright-js/core";

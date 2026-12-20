@@ -5,6 +5,8 @@ export default defineConfig({
   plugins: [react()],
   // Resolve workspace packages to their TypeScript source so edits to core
   // show up without a rebuild.
-  resolve: { conditions: ["@gridwright/source", ...defaultClientConditions] },
+  resolve: {
+    conditions: ["@gridwright-js/source", ...defaultClientConditions],
+  },
   server: { port: 5274, strictPort: true },
 });

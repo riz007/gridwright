@@ -1,4 +1,4 @@
-# @gridwright/bench
+# @gridwright-js/bench
 
 Private. Measures gridwright against its performance budgets (listed on the
 [Benchmarks page](https://riz007.github.io/gridwright/benchmarks#budgets) of the docs) and writes a report you
@@ -77,7 +77,7 @@ meaningless), serves it, and opens each run in a fresh browser context at
 `--measure` only affects variable-height scenarios:
 
 - `shared` — one `ResizeObserver` watching every mounted row. This is what
-  `useRowMeasurement` in @gridwright/react does.
+  `useRowMeasurement` in @gridwright-js/react does.
 - `per-row` — one `ResizeObserver` per row.
 - `rect` — no observer; after every commit, read each row's
   `getBoundingClientRect()`. It can't see size changes that happen without a

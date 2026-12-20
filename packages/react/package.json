@@ -1,13 +1,13 @@
 {
-  "name": "@gridwright/react",
+  "name": "@gridwright-js/react",
   "version": "0.1.0-alpha.0",
-  "description": "React bindings for @gridwright/core.",
+  "description": "React bindings for @gridwright-js/core.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": {
-      "@gridwright/source": "./src/index.ts",
+      "@gridwright-js/source": "./src/index.ts",
       "import": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
@@ -31,7 +31,7 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
-    "@gridwright/core": "workspace:*"
+    "@gridwright-js/core": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=19"

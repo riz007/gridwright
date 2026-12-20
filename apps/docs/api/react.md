@@ -1,7 +1,7 @@
-# @gridwright/react
+# @gridwright-js/react
 
 ```bash
-npm install @gridwright/react@alpha
+npm install @gridwright-js/react@alpha
 ```
 
 Every hook takes the instance returned by `useGrid`. State lives in that
@@ -125,8 +125,8 @@ interface GridState {
 
 `CellAddress`, `CellChange`, `CellRange`, `GridInstance`, `GridOptions`,
 `GridState` and `VirtualItem` are re-exported from
-[`@gridwright/core`](./core), so a React app only needs to import from
-`@gridwright/react`.
+[`@gridwright-js/core`](./core), so a React app only needs to import from
+`@gridwright-js/react`.
 
 ```ts
 interface CellAddress {

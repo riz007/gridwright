@@ -16,7 +16,7 @@
     "coverage": "vitest run --coverage",
     "typecheck": "tsc -b && tsc -p tsconfig.tests.json",
     "e2e": "playwright test",
-    "bench": "pnpm --filter @gridwright/bench bench",
+    "bench": "pnpm --filter @gridwright-js/bench bench",
     "check:core-deps": "node scripts/check-core-deps.mjs",
     "ci": "pnpm format:check && pnpm check:core-deps && pnpm typecheck && pnpm coverage && pnpm build && pnpm size && pnpm docs:build && pnpm e2e",
     "size": "size-limit",

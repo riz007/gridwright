@@ -7,7 +7,7 @@ requirement, not a feature flag.
 > the `alpha` tag. The API will change; pin the exact version.
 
 ```bash
-npm install @gridwright/react@alpha
+npm install @gridwright-js/react@alpha
 ```
 
 **[Documentation and live demo](https://riz007.github.io/gridwright/)**
@@ -18,9 +18,9 @@ invisible to screen readers. gridwright sits in between: it handles the
 behaviour and the geometry, and you render plain DOM with whatever styling you
 already use.
 
-- `@gridwright/core` — geometry, keyboard resolution, selection, clipboard
+- `@gridwright-js/core` — geometry, keyboard resolution, selection, clipboard
   serialization. No dependencies, no DOM, no React.
-- `@gridwright/react` — hooks that bind core to React 19.
+- `@gridwright-js/react` — hooks that bind core to React 19.
 
 ## What works today
 

@@ -1,7 +1,7 @@
-# @gridwright/core
+# @gridwright-js/core
 
 ```bash
-npm install @gridwright/core@alpha
+npm install @gridwright-js/core@alpha
 ```
 
 The engine behind the React hooks. It has no dependencies and never touches

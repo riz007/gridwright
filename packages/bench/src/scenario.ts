@@ -7,7 +7,7 @@ export type Library = (typeof LIBRARIES)[number];
 export type RowMode = "fixed" | "variable";
 
 /**
- * How gridwright measures variable rows. `shared` is what @gridwright/react
+ * How gridwright measures variable rows. `shared` is what @gridwright-js/react
  * ships; the other two exist only to compare measuring strategies.
  */
 export const MEASURE_STRATEGIES = ["shared", "per-row", "rect"] as const;

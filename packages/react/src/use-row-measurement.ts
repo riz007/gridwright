@@ -1,4 +1,4 @@
-import type { GridInstance } from "@gridwright/core";
+import type { GridInstance } from "@gridwright-js/core";
 import { useCallback, useEffect, useState, type RefCallback } from "react";
 import { getBridge } from "./dom-bridge";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect";

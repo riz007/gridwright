@@ -1,5 +1,5 @@
-import type { CellChange, VirtualItem } from "@gridwright/core";
-import { countCells } from "@gridwright/core";
+import type { CellChange, VirtualItem } from "@gridwright-js/core";
+import { countCells } from "@gridwright-js/core";
 import {
   useClipboard,
   useColumnVirtualizer,
@@ -8,7 +8,7 @@ import {
   useGridState,
   useRowMeasurement,
   useRowVirtualizer,
-} from "@gridwright/react";
+} from "@gridwright-js/react";
 import { useCallback } from "react";
 
 const ROW_HEIGHT = 32;
