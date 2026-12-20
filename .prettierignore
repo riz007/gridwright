@@ -4,6 +4,7 @@ coverage
 test-results
 playwright-report
 pnpm-lock.yaml
-# Kept as written; reflowing the spec's tables makes its history unreadable.
-SPEC.md
 apps/docs/.vitepress/cache
+# Ignored by git; never formatted.
+SPEC.md
+.claude

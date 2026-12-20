@@ -42,7 +42,7 @@
     "url": "git+https://github.com/riz007/gridwright.git",
     "directory": "packages/core"
   },
-  "homepage": "https://github.com/riz007/gridwright/tree/main/packages/core#readme",
+  "homepage": "https://riz007.github.io/gridwright/",
   "bugs": {
     "url": "https://github.com/riz007/gridwright/issues"
   },

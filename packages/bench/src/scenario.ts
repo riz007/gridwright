@@ -8,7 +8,7 @@ export type RowMode = "fixed" | "variable";
 
 /**
  * How gridwright measures variable rows. `shared` is what @gridwright/react
- * ships; the other two exist only to answer SPEC open question 1.
+ * ships; the other two exist only to compare measuring strategies.
  */
 export const MEASURE_STRATEGIES = ["shared", "per-row", "rect"] as const;
 export type MeasureStrategy = (typeof MEASURE_STRATEGIES)[number];

@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { cell, grid, open, scrollGridTo } from "./helpers";
 
-// SPEC §8 A6: zero axe violations at 100 rows and at 100k rows.
+// A6 (docs: guide/accessibility): zero axe violations at 100 and 100k rows.
 for (const rows of [100, 100_000]) {
   test(`no axe violations with ${rows.toLocaleString()} rows`, async ({
     page,
@@ -18,7 +18,7 @@ for (const rows of [100, 100_000]) {
   });
 }
 
-// SPEC §8 A1, A2, and the count-truthfulness regression.
+// A1 and A2 (docs: guide/accessibility), and the count-truthfulness regression.
 test("count-truthfulness: aria counts reflect the data, not the DOM", async ({
   page,
 }) => {

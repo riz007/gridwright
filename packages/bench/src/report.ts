@@ -64,7 +64,7 @@ export interface Report {
 const pct = (share: number) => `${(share * 100).toFixed(1)}%`;
 const ms = (value: number) => value.toFixed(1);
 
-/** SPEC §11. Budgets the harness can't measure yet are listed in the report, not skipped silently. */
+/** Budgets the harness can't measure yet are listed in the report, not skipped silently. */
 export function checkBudgets(
   results: readonly ScenarioResult[],
 ): BudgetResult[] {
@@ -144,7 +144,7 @@ export function toMarkdown({ meta, results, budgets }: Report): string {
 
   lines.push(
     "",
-    "## Budgets (SPEC §11)",
+    "## Budgets",
     "",
     "| | Metric | Scenario | Budget | Actual |",
     "|---|---|---|---|---|",

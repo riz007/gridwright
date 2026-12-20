@@ -7,5 +7,16 @@ test-results
 playwright-report
 bench-results
 .tsbuild
-.claude/settings.local.json
 apps/docs/.vitepress/cache
+
+# Private planning notes and AI tooling; not part of the project.
+SPEC.md
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.cursor/
+.cursorrules
+.github/copilot-instructions.md
+.aider*
+.windsurf/

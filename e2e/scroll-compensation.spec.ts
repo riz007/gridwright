@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { grid, open, scrollGridTo, settle } from "./helpers";
 
-// SPEC §13: measuring a row above the viewport must not shift visible content.
+// Measuring a row above the viewport must not shift visible content.
 //
 // Rows start at a 32px estimate; rows with long notes measure taller. Scrolling
 // up in small steps renders each row in the overscan band *above* the viewport

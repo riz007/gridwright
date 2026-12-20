@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { cell, focusedCell, grid, open, scrollGridTo } from "./helpers";
 
-// SPEC §8 A3: the focused cell must survive any amount of scrolling.
+// A3 (docs: guide/accessibility): the focused cell must survive any amount of scrolling.
 test("focus-retention: focus survives scrolling 50,000 rows away", async ({
   page,
 }) => {

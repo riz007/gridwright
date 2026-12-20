@@ -1,4 +1,4 @@
-// @gridwright/core must ship with zero runtime dependencies (SPEC §3).
+// @gridwright/core must ship with zero runtime dependencies.
 import { readFileSync } from "node:fs";
 
 const pkg = JSON.parse(

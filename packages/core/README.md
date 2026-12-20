@@ -13,6 +13,8 @@ React.
 npm install @gridwright/core@alpha
 ```
 
+**[Documentation](https://riz007.github.io/gridwright/)** · [API reference](https://riz007.github.io/gridwright/api/core)
+
 If you use React, install `@gridwright/react` instead; it depends on this
 package. Use core directly to write bindings for another framework, or to use
 a piece on its own.

@@ -10,6 +10,8 @@ requirement, not a feature flag.
 npm install @gridwright/react@alpha
 ```
 
+**[Documentation and live demo](https://riz007.github.io/gridwright/)**
+
 TanStack Table gives you a great headless table model and leaves virtualization,
 keyboard navigation, selection and clipboard to you. Canvas grids are fast but
 invisible to screen readers. gridwright sits in between: it handles the
@@ -121,7 +123,7 @@ pnpm docs:dev     # documentation site on http://localhost:5277
 ```
 
 ```bash
-pnpm bench        # performance budgets from SPEC §11; see packages/bench/README.md
+pnpm bench        # performance budgets; see packages/bench/README.md
 ```
 
 ```bash

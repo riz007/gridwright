@@ -1,7 +1,8 @@
 # @gridwright/bench
 
-Private. Measures gridwright against the performance budgets in SPEC §11 and
-writes a report you can reproduce on your own machine.
+Private. Measures gridwright against its performance budgets (listed on the
+[Benchmarks page](https://riz007.github.io/gridwright/benchmarks#budgets) of the docs) and writes a report you
+can reproduce on your own machine.
 
 ```bash
 pnpm bench                       # full matrix, ~6 minutes
@@ -52,7 +53,7 @@ meaningless), serves it, and opens each run in a fresh browser context at
   raw milliseconds are misleading: a frame presented on time can measure
   16.9ms from timer jitter. The page measures the idle refresh interval first,
   and a frame counts as on time if it arrived within 1.5 refresh intervals.
-  The §11 "p95 < 16.7ms" budget is read as "at least 95% of frames on time"
+  The "p95 < 16.7ms" budget is read as "at least 95% of frames on time"
   and "p99 < 33ms" as "at least 99% of frames missed at most one vsync".
 - **Main thread per frame** — Chrome DevTools Protocol `Performance.getMetrics`
   task, script and layout durations over the scroll, divided by the frame
@@ -63,7 +64,7 @@ meaningless), serves it, and opens each run in a fresh browser context at
 - **Max elements** — `document.getElementsByTagName("*").length`, sampled
   every 10 frames. Counts the whole page, so it slightly overstates the grid.
 - **Heap** — `JSHeapUsedSize` after a forced GC: after mount, halfway
-  through `--heap` seconds of scrolling, and at the end. The §11 budget is the
+  through `--heap` seconds of scrolling, and at the end. The budget is the
   end/mount ratio. Read it together with **second-half growth** (end/halfway).
   gridwright's heap after mount is only about 2.3MB, so roughly 1MB of one-off
   warm-up already puts the ratio near 1.45×, and it stays there at 180s.
@@ -71,7 +72,7 @@ meaningless), serves it, and opens each run in a fresh browser context at
   warm-up, clearly above 1 for a leak. A leak injected on purpose (4KB kept
   per frame) showed 1.26× and failed the budget.
 
-## Measuring strategies (SPEC open question 1)
+## Measuring strategies
 
 `--measure` only affects variable-height scenarios:
 
@@ -89,7 +90,7 @@ shipped hook's structure exactly, so only the strategy differs.
 ## Not measured yet
 
 Sort and filter latency (the hooks don't exist yet), column resize frames, and
-other libraries. Competitors from SPEC §12 (AG Grid Community, TanStack Table
+other libraries. Competitors (AG Grid Community, TanStack Table
 with TanStack Virtual, MUI X Data Grid) will each get an adapter in
 `src/adapters/`, rendering the same data from `src/data.ts` through the same
 scenario page, with every configuration choice documented here. If you think a

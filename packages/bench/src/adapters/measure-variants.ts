@@ -1,5 +1,5 @@
 // Two alternatives to the shared ResizeObserver that @gridwright/react ships,
-// kept here only so SPEC open question 1 can be answered with numbers. Both
+// kept here only to measure which way of observing rows is cheapest. Both
 // follow the shipped hook's shape (a fresh ref callback per render) so the
 // comparison is between measuring strategies and nothing else.
 

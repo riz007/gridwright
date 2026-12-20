@@ -10,6 +10,8 @@ screen-reader users get a working grid at a million rows.
 npm install @gridwright/react@alpha
 ```
 
+**[Documentation and live demo](https://riz007.github.io/gridwright/)**
+
 You render plain DOM with your own styles. The hooks handle the parts that are
 hard to get right:
 
