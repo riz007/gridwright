@@ -52,3 +52,9 @@ export async function focusedCell(page: Page) {
     };
   });
 }
+
+export const header = (page: Page, col: number): Locator =>
+  grid(page).locator(`[role="columnheader"][aria-colindex="${col + 1}"]`);
+
+/** The live region's text, without the padding that makes repeats differ. */
+export const announcement = (page: Page) => page.getByRole("status");

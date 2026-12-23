@@ -3,6 +3,7 @@
 export interface ScrollOptions {
   seconds: number;
   pxPerFrame: number;
+  axis: "x" | "y";
 }
 
 export interface ScrollSample {
@@ -12,6 +13,11 @@ export interface ScrollSample {
   intervals: number[];
   /** Durations of Long Animation Frames (>50ms) seen during the scroll. */
   longFrames: number[];
+  /**
+   * Frames in which part of the visible body had no cell painted: the grid
+   * scrolled and its rows hadn't caught up.
+   */
+  blankFrames: number;
   maxElements: number;
   distancePx: number;
 }
@@ -21,6 +27,11 @@ export interface BenchApi {
   mountMs: number;
   elementCount(): number;
   scroll(options: ScrollOptions): Promise<ScrollSample>;
+  /** From the call to the first painted frame showing the new order. */
+  sort(): Promise<number>;
+  filter(): Promise<number>;
+  /** Changes a column's width every frame, like a drag. */
+  resize(seconds: number): Promise<{ vsyncMs: number; intervals: number[] }>;
 }
 
 declare global {

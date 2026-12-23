@@ -1,4 +1,12 @@
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vitepress";
+
+const { version } = JSON.parse(
+  readFileSync(
+    new URL("../../../packages/react/package.json", import.meta.url),
+    "utf8",
+  ),
+) as { version: string };
 
 const repo = "https://github.com/riz007/gridwright";
 
@@ -25,7 +33,7 @@ export default defineConfig({
       { text: "API", link: "/api/react", activeMatch: "/api/" },
       { text: "Benchmarks", link: "/benchmarks" },
       {
-        text: "0.1.0-alpha.0",
+        text: version,
         items: [
           {
             text: "npm: @gridwright-js/react",
@@ -51,6 +59,12 @@ export default defineConfig({
         {
           text: "Guides",
           items: [
+            { text: "Columns", link: "/guide/columns" },
+            {
+              text: "Sorting and filtering",
+              link: "/guide/sorting-and-filtering",
+            },
+            { text: "Editing", link: "/guide/editing" },
             {
               text: "Rows of different heights",
               link: "/guide/variable-row-heights",
@@ -61,7 +75,12 @@ export default defineConfig({
               link: "/guide/selection-and-clipboard",
             },
             { text: "Server rendering", link: "/guide/ssr" },
+            { text: "Announcements", link: "/guide/announcements" },
             { text: "Accessibility", link: "/guide/accessibility" },
+            {
+              text: "Migrating from TanStack Table",
+              link: "/guide/migrating-from-tanstack",
+            },
           ],
         },
       ],

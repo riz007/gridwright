@@ -1,6 +1,8 @@
 // pnpm bench [--rows 10k,100k,1M] [--cols 10,50] [--modes fixed,variable]
+//            [--lib gridwright,ag-grid,tanstack | --compare]
+//            [--axis y|x] [--pin 0]
 //            [--measure shared,per-row,rect] [--runs 3] [--seconds 5] [--px 80]
-//            [--heap 60] [--check] [--headed] [--channel chrome] [--out dir]
+//            [--heap 60] [--check] [--headed] [--channel chrome | --browser-path path] [--out dir]
 //
 // Builds the scenario page for production, serves it, and measures every
 // scenario in a fresh browser context. Writes JSON and markdown to --out.
@@ -30,6 +32,7 @@ import {
   type WorkPerFrame,
 } from "./report.ts";
 import {
+  LIBRARIES,
   MEASURE_STRATEGIES,
   scenarioLabel,
   scenarioToQuery,
@@ -37,7 +40,7 @@ import {
   type RowMode,
   type Scenario,
 } from "./scenario.ts";
-import { median, summarizeFrames } from "./stats.ts";
+import { median, onTimeShare, summarizeFrames } from "./stats.ts";
 
 const benchRoot = path.resolve(import.meta.dirname, "..");
 const repoRoot = path.resolve(benchRoot, "../..");
@@ -45,7 +48,12 @@ const VIEWPORT = { width: 1280, height: 800 };
 
 const { values: args } = parseArgs({
   options: {
-    rows: { type: "string", default: "10k,100k,1M" },
+    lib: { type: "string", default: "gridwright" },
+    // The published comparison: every library at 100k rows.
+    compare: { type: "boolean", default: false },
+    axis: { type: "string", default: "y" },
+    pin: { type: "string", default: "0" },
+    rows: { type: "string" },
     cols: { type: "string", default: "10,50" },
     modes: { type: "string", default: "fixed,variable" },
     measure: { type: "string", default: "shared" },
@@ -56,6 +64,7 @@ const { values: args } = parseArgs({
     check: { type: "boolean", default: false },
     headed: { type: "boolean", default: false },
     channel: { type: "string", default: process.env.PW_CHANNEL },
+    "browser-path": { type: "string" },
     out: { type: "string", default: path.join(repoRoot, "bench-results") },
   },
 });
@@ -64,6 +73,7 @@ const runs = positive(args.runs, "--runs");
 const scrollOptions: ScrollOptions = {
   seconds: positive(args.seconds, "--seconds"),
   pxPerFrame: positive(args.px, "--px"),
+  axis: args.axis === "x" ? "x" : "y",
 };
 const heapSeconds =
   args.heap === undefined ? undefined : positive(args.heap, "--heap");
@@ -84,7 +94,11 @@ if (!baseUrl) throw new Error("Preview server did not report a URL");
 
 const browser = await chromium.launch({
   headless: !args.headed,
-  ...(args.channel ? { channel: args.channel } : {}),
+  ...(args["browser-path"]
+    ? { executablePath: args["browser-path"] }
+    : args.channel
+      ? { channel: args.channel }
+      : {}),
 });
 
 let report: Report;
@@ -154,6 +168,9 @@ async function measureScenario(
   const mountRuns: number[] = [];
   const samples: ScrollSample[] = [];
   const work: WorkPerFrame[] = [];
+  const resizes: { vsyncMs: number; intervals: number[] }[] = [];
+  const sortRuns: number[] = [];
+  const filterRuns: number[] = [];
 
   for (let run = 0; run < runs; run++) {
     const context = await browser.newContext({
@@ -178,6 +195,16 @@ async function measureScenario(
         layout: perFrame("LayoutDuration"),
         style: perFrame("RecalcStyleDuration"),
       });
+
+      if (scenario.axis === "y") {
+        resizes.push(await page.evaluate(() => window.__bench!.resize(1)));
+        sortRuns.push(await page.evaluate(() => window.__bench!.sort()));
+        // A fresh page: filtering sorted rows would be a different job.
+        const second = await openScenario(context, scenario);
+        filterRuns.push(
+          await second.page.evaluate(() => window.__bench!.filter()),
+        );
+      }
     } finally {
       await context.close();
     }
@@ -187,11 +214,18 @@ async function measureScenario(
     vsyncMs: median(samples.map((s) => s.vsyncMs)),
     intervals: samples.flatMap((s) => s.intervals),
     longFrames: samples.flatMap((s) => s.longFrames),
+    blankFrames: samples.reduce((sum, s) => sum + s.blankFrames, 0),
     maxElements: Math.max(...samples.map((s) => s.maxElements)),
     distancePx: samples.reduce((sum, s) => sum + s.distancePx, 0),
   };
   if (pooled.distancePx === 0)
     throw new Error(`${label}: the grid never scrolled`);
+  // Chrome drops to 30Hz to save battery. Frames then have twice the time, and
+  // "on time" would mean nothing against a 16.7ms budget.
+  if (pooled.vsyncMs > 20)
+    throw new Error(
+      `The browser is refreshing every ${pooled.vsyncMs.toFixed(1)}ms, not 16.7. Plug the machine in and try again.`,
+    );
   const medianOf = (key: keyof WorkPerFrame) => median(work.map((w) => w[key]));
 
   return {
@@ -206,6 +240,12 @@ async function measureScenario(
       layout: medianOf("layout"),
       style: medianOf("style"),
     },
+    blankShare: pooled.blankFrames / pooled.intervals.length,
+    ...(sortRuns.length > 0 && {
+      sortMs: median(sortRuns),
+      filterMs: median(filterRuns),
+      resizeOnTime: onTimeShare(resizes),
+    }),
     maxElements: pooled.maxElements,
     distancePx: pooled.distancePx,
   };
@@ -268,7 +308,7 @@ async function collectMeta(browser: Browser): Promise<Meta> {
       memoryGB: Math.round(os.totalmem() / 2 ** 30),
       os: `${os.type()} ${os.release()} ${os.arch()}`,
     },
-    browser: `${args.channel ?? "chromium"} ${browser.version()}`,
+    browser: `${args["browser-path"] ? "chromium" : (args.channel ?? "chromium")} ${browser.version()}`,
     node: process.versions.node,
     viewport: VIEWPORT,
     headless: !args.headed,
@@ -278,7 +318,21 @@ async function collectMeta(browser: Browser): Promise<Meta> {
 }
 
 function buildMatrix(): Scenario[] {
-  const rows = list(args.rows).map(parseCount);
+  const libs = args.compare
+    ? LIBRARIES
+    : list(args.lib).map((l) => {
+        const found = LIBRARIES.find((name) => name === l);
+        if (!found)
+          throw new Error(`--lib: expected one of ${LIBRARIES.join(", ")}`);
+        return found;
+      });
+  const pin = Number(args.pin);
+  const { axis } = scrollOptions;
+  if (libs.includes("tanstack") && pin > 0)
+    throw new Error("--pin: the tanstack adapter has no pinned columns");
+  const rows = list(args.rows ?? (args.compare ? "100k" : "10k,100k,1M")).map(
+    parseCount,
+  );
   const cols = list(args.cols).map((c) => positive(c, "--cols"));
   const modes = list(args.modes).map((m): RowMode => {
     if (m !== "fixed" && m !== "variable")
@@ -301,7 +355,8 @@ function buildMatrix(): Scenario[] {
         for (const measure of mode === "variable"
           ? strategies
           : (["shared"] as const))
-          matrix.push({ lib: "gridwright", rows: r, cols: c, mode, measure });
+          for (const lib of libs)
+            matrix.push({ lib, rows: r, cols: c, mode, measure, axis, pin });
   return matrix;
 }
 

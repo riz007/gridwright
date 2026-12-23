@@ -76,3 +76,9 @@ export function generatedValue(row: number, col: number): string {
       return String(h % 1000);
   }
 }
+
+/** What a column sorts by: numbers where the cell is a number. */
+export function generatedSortValue(row: number, col: number) {
+  const value = generatedValue(row, col);
+  return value === "" || [1, 2, 4, 5].includes(col) ? value : Number(value);
+}

@@ -1,6 +1,6 @@
 import type { GridInstance } from "@gridwright-js/core";
 import { useCallback, useEffect, useState, type RefCallback } from "react";
-import { getBridge } from "./dom-bridge";
+import { getBridge, readScroll, scrollGrid } from "./dom-bridge";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect";
 
 interface Measurer {
@@ -38,11 +38,8 @@ export function useRowMeasurement(
         compensation += grid.measureRow(index, height);
       }
       if (compensation !== 0 && bridge.container) {
-        bridge.container.scrollTop += compensation;
-        grid.setScroll({
-          top: bridge.container.scrollTop,
-          left: bridge.container.scrollLeft,
-        });
+        const { top, left } = readScroll(bridge.container);
+        scrollGrid(grid, { top: top + compensation, left });
       }
     });
     m.observer = ro;

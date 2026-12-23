@@ -25,3 +25,13 @@ export function cellValue(row: number, col: number): string {
 }
 
 export const columnLabel = (col: number) => `Col ${col + 1}`;
+
+/** The column the sort scenario sorts by, and the value it sorts on. */
+export const SORT_COLUMN = 3;
+export const sortValue = (row: number, col: number) => hash(row, col) % 100_000;
+
+/** Column 1 is filtered by a word the first row doesn't have, so the first row must change. */
+export const FILTER_COLUMN = 1;
+export const FILTER_WORD = WORDS.find(
+  (word) => !cellValue(0, FILTER_COLUMN).includes(word),
+)!;

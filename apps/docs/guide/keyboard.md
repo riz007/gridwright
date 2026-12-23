@@ -40,8 +40,16 @@ the far corner of the range moves.
 With the mouse, a click selects a cell, <kbd>Shift</kbd>+click extends the
 range, and <kbd>Ctrl</kbd>+click adds a separate range.
 
-Selection keys work in the body only. The header is for moving between
-columns.
+Dragging selects a range as well.
+
+Selection keys work in the body only. On a header cell the same keys do
+something else, if you use [`useHeaderControls`](/api/react#useheadercontrols):
+
+| Keys on a header cell                                      | What happens                                                             |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------ |
+| <kbd>Enter</kbd>                                           | Sort: ascending, descending, off. With <kbd>Shift</kbd>, as an extra key |
+| <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd>                 | Resize the column                                                        |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> | Move the column                                                          |
 
 ## Copy, cut and paste
 
@@ -73,16 +81,14 @@ grid.
 
 ## Editing keys
 
-<kbd>Enter</kbd> or <kbd>F2</kbd> puts the grid into editing mode, and while
-editing, <kbd>Escape</kbd> cancels, <kbd>Enter</kbd> commits and moves down,
-and <kbd>Tab</kbd> commits and moves right. These are recognised and tracked
-in the `editing` field of [`useGridState`](/api/react#usegridstate), but this
-release has no editing hook to render an editor with. Building your own
-editor on top of that state is possible but unsupported until the editing
-hook lands.
+In a cell that [can be edited](./editing), <kbd>Enter</kbd> or <kbd>F2</kbd>
+opens the editor. Then <kbd>Enter</kbd> saves and moves down, <kbd>Tab</kbd>
+saves and moves right, and <kbd>Escape</kbd> cancels. In other cells they do
+nothing.
 
 ## Keys gridwright leaves alone
 
 Anything with <kbd>Alt</kbd> is ignored, so browser and screen-reader
-shortcuts keep working. Keys the grid doesn't handle aren't
+shortcuts keep working. While a button, link or input inside a cell has focus,
+it gets every key except <kbd>Escape</kbd>, which returns to the cell. Keys the grid doesn't handle aren't
 `preventDefault`ed.

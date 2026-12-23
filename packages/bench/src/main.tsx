@@ -1,6 +1,13 @@
 import { createRoot } from "react-dom/client";
 import { adapters } from "./adapters";
-import { elementCount, firstPaintWithCells, sampleScroll } from "./frames";
+import type { GridControls } from "./adapters";
+import {
+  elementCount,
+  firstPaintWithCells,
+  sampleResize,
+  sampleScroll,
+  untilFirstCellChanges,
+} from "./frames";
 import { scenarioFromQuery } from "./scenario";
 import "./protocol";
 
@@ -9,17 +16,22 @@ import "./protocol";
 
 async function main() {
   const scenario = scenarioFromQuery(location.search);
-  const adapter = adapters[scenario.lib];
+  const { Grid, scroller } = await adapters[scenario.lib]();
   const root = document.getElementById("root")!;
+  const ready = Promise.withResolvers<GridControls>();
 
   const start = performance.now();
-  createRoot(root).render(<adapter.Grid scenario={scenario} />);
+  createRoot(root).render(<Grid scenario={scenario} onReady={ready.resolve} />);
   const painted = await firstPaintWithCells();
+  const controls = await ready.promise;
 
   window.__bench = {
     mountMs: painted - start,
     elementCount,
-    scroll: (options) => sampleScroll(adapter.scroller(), options),
+    scroll: (options) => sampleScroll(scroller(), options),
+    sort: () => untilFirstCellChanges(scroller(), controls.sort),
+    filter: () => untilFirstCellChanges(scroller(), controls.filter),
+    resize: (seconds) => sampleResize(controls.setWidth, seconds),
   };
 }
 

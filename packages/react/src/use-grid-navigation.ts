@@ -13,7 +13,7 @@ import {
   type RefCallback,
   type UIEvent,
 } from "react";
-import { cellKey, getBridge } from "./dom-bridge";
+import { cellKey, getBridge, readScroll, scrollGrid } from "./dom-bridge";
 import { useGridState } from "./use-grid";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect";
 
@@ -54,14 +54,26 @@ export function useGridNavigation(grid: GridInstance): GridNavigation {
     return () => observer.disconnect();
   }, [grid, bridge]);
 
-  // DOM focus follows the active cell, but only when a user action moved it.
-  // The active cell is always rendered (the virtualizers force-include it), so
-  // after this commit its element exists.
+  // DOM focus follows the active cell when a user action moved it, and also
+  // when a render left it behind: filtering can unmount the focused row, and
+  // reordering columns can move the active cell. The active cell is always
+  // rendered (the virtualizers force-include it), so its element exists by now.
   useIsomorphicLayoutEffect(() => {
-    if (!bridge.focusPending) return;
+    if (bridge.revealPending) {
+      bridge.revealPending = false;
+      const target = grid.getScrollToCell(state.active);
+      if (target) scrollGrid(grid, target);
+    }
+    const cell = bridge.cells.get(cellKey(state.active));
+    const current = document.activeElement;
+    const leftBehind =
+      bridge.hasFocus &&
+      (current === document.body ||
+        (current === bridge.focusedCell && current !== cell));
+    if (!bridge.focusPending && !leftBehind) return;
     bridge.focusPending = false;
-    bridge.cells.get(cellKey(state.active))?.focus({ preventScroll: true });
-  }, [state.active, bridge]);
+    cell?.focus({ preventScroll: true });
+  });
 
   const containerRef = useCallback<RefCallback<HTMLElement>>(
     (el) => {
@@ -72,18 +84,29 @@ export function useGridNavigation(grid: GridInstance): GridNavigation {
 
   const onScroll = useCallback(
     (event: UIEvent<HTMLElement>) => {
-      const el = event.currentTarget;
-      grid.setScroll({ top: el.scrollTop, left: el.scrollLeft });
+      if (event.target === event.currentTarget)
+        grid.setScroll(readScroll(event.currentTarget));
     },
     [grid],
   );
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
-      const before = grid.getState().active;
+      const { active: before, editing } = grid.getState();
+      // Enter while composing picks an IME candidate.
+      if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+      if (!editing && event.target !== bridge.cells.get(cellKey(before))) {
+        // A control inside the cell has focus and gets its own keys. Escape
+        // hands focus back to the cell.
+        if (event.key === "Escape")
+          bridge.cells.get(cellKey(before))?.focus({ preventScroll: true });
+        return;
+      }
       const action = grid.handleKey(event.nativeEvent);
       if (!action) return;
       event.preventDefault();
+      if (action.type === "edit-commit") bridge.editor?.commit(before);
+      if (action.type === "edit-cancel") bridge.editor?.cancel();
 
       const { active } = grid.getState();
       const moved = active.row !== before.row || active.col !== before.col;
@@ -93,12 +116,7 @@ export function useGridNavigation(grid: GridInstance): GridNavigation {
         action.type === "extend" ? action.to : moved ? active : null;
       if (!follow) return;
       const target = grid.getScrollToCell(follow);
-      const el = bridge.container;
-      if (target && el) {
-        el.scrollTop = target.top;
-        el.scrollLeft = target.left;
-        grid.setScroll(target);
-      }
+      if (target) scrollGrid(grid, target);
     },
     [grid, bridge],
   );
@@ -124,6 +142,18 @@ export function useGridNavigation(grid: GridInstance): GridNavigation {
     const focusHandlers = (cell: CellAddress) => ({
       onPointerDown(event: PointerEvent<HTMLElement>) {
         if (event.button !== 0) return;
+        const { active, editing } = grid.getState();
+        if (editing) {
+          // Inside the open editor: placing the caret, not selecting cells.
+          if (active.row === cell.row && active.col === cell.col) return;
+          bridge.editor?.commit(active);
+          grid.setEditing(false);
+        }
+        if (event.pointerType === "mouse" && cell.row >= 0) {
+          bridge.dragging = true;
+          const stop = () => (bridge.dragging = false);
+          window.addEventListener("pointerup", stop, { once: true });
+        }
         grid.selectFromPointer(cell, {
           shift: event.shiftKey,
           mod: event.ctrlKey || event.metaKey,
@@ -133,7 +163,14 @@ export function useGridNavigation(grid: GridInstance): GridNavigation {
       // Screen readers and clicks can move focus without a key press; keep
       // the store in step so the tab stop follows.
       onFocus(event: FocusEvent<HTMLElement>) {
-        if (event.target === event.currentTarget) grid.setActive(cell);
+        const onCell = event.target === event.currentTarget;
+        bridge.hasFocus = true;
+        bridge.focusedCell = onCell ? event.currentTarget : null;
+        if (onCell) grid.setActive(cell);
+      },
+      onBlur() {
+        bridge.hasFocus = false;
+        bridge.focusedCell = null;
       },
     });
 
@@ -161,8 +198,15 @@ export function useGridNavigation(grid: GridInstance): GridNavigation {
         role: "gridcell",
         "aria-colindex": cell.col + 1,
         "aria-selected": contains(state.selection, cell),
+        ...(options.isCellEditable && {
+          "aria-readonly": !options.isCellEditable(cell),
+          onDoubleClick: () => grid.setEditing(true),
+        }),
         tabIndex: isActive(cell) ? 0 : -1,
         ...focusHandlers(cell),
+        onPointerEnter() {
+          if (bridge.dragging) grid.selectFromPointer(cell, { shift: true });
+        },
       }),
 
       getHeaderCellProps: (col, headerRow = -1) => {
@@ -178,7 +222,9 @@ export function useGridNavigation(grid: GridInstance): GridNavigation {
     };
   }, [
     grid,
+    bridge,
     state,
+    options.isCellEditable,
     options.rowCount,
     options.columnCount,
     headerRowCount,

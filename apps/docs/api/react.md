@@ -1,7 +1,7 @@
 # @gridwright-js/react
 
 ```bash
-npm install @gridwright-js/react@alpha
+npm install @gridwright-js/react
 ```
 
 Every hook takes the instance returned by `useGrid`. State lives in that
@@ -18,20 +18,24 @@ Creates the grid once and returns the same instance on every render. Options
 are applied on every render, so a new `rowCount` takes effect in the same
 render that shows the new data.
 
-| Option            | Type                                |                                                                                                          |
-| ----------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `rowCount`        | `number`                            | Body rows, not counting the header.                                                                      |
-| `columnCount`     | `number`                            |                                                                                                          |
-| `rowHeight`       | `number`                            | Row height in px. With `measureRows`, the estimate for rows not yet rendered.                            |
-| `columnWidth`     | `number \| (col: number) => number` | Width in px. Keep a function stable with `useCallback`, or the column layout is rebuilt on every render. |
-| `measureRows`     | `boolean`                           | Rows are measured after rendering. See [Rows of different heights](/guide/variable-row-heights).         |
-| `headerHeight`    | `number`                            | Height of the sticky header inside the scroll container. Default `0`.                                    |
-| `headerRowCount`  | `number`                            | Header rows, addressed as rows `-headerRowCount` to `-1`. Default `1`.                                   |
-| `overscanRows`    | `number`                            | Rows rendered beyond each edge of the viewport. Default `4`.                                             |
-| `overscanColumns` | `number`                            | Default `2`.                                                                                             |
-| `initialViewport` | `{ width, height }`                 | Viewport assumed before the real one is measured, including on the server. Default `1024 × 600`.         |
-| `isCellEmpty`     | `(cell: CellAddress) => boolean`    | Enables Excel-style <kbd>Ctrl</kbd>+arrow. See [Keyboard](/guide/keyboard#ctrl-arrow-in-detail).         |
-| `maxScrollSize`   | `number`                            | Largest scroll height the grid will create, in px. Above it, scrolling is scaled. Default 15,000,000.    |
+| Option                                  | Type                                |                                                                                                                   |
+| --------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `rowCount`                              | `number`                            | Body rows, not counting the header.                                                                               |
+| `columnCount`                           | `number`                            |                                                                                                                   |
+| `rowHeight`                             | `number`                            | Row height in px. With `measureRows`, the estimate for rows not yet rendered.                                     |
+| `columnWidth`                           | `number \| (col: number) => number` | Width in px. Keep a function stable with `useCallback`, or the column layout is rebuilt on every render.          |
+| `isCellEditable`                        | `(cell: CellAddress) => boolean`    | Cells that can be [edited](/guide/editing). None by default.                                                      |
+| `direction`                             | `"ltr" \| "rtl"`                    | Swaps the left and right arrow keys. Default `"ltr"`.                                                             |
+| `columnIds`, `pinnedStart`, `pinnedEnd` |                                     | Set by [`useColumnModel`](#usecolumnmodel). `columnIds` lets the active cell follow its column when columns move. |
+| `rowOrder`                              | `Int32Array \| null`                | Set by [`useRowOrder`](#useroworder).                                                                             |
+| `measureRows`                           | `boolean`                           | Rows are measured after rendering. See [Rows of different heights](/guide/variable-row-heights).                  |
+| `headerHeight`                          | `number`                            | Height of the sticky header inside the scroll container. Default `0`.                                             |
+| `headerRowCount`                        | `number`                            | Header rows, addressed as rows `-headerRowCount` to `-1`. Default `1`.                                            |
+| `overscanRows`                          | `number`                            | Rows rendered beyond each edge of the viewport. Default `4`.                                                      |
+| `overscanColumns`                       | `number`                            | Default `2`.                                                                                                      |
+| `initialViewport`                       | `{ width, height }`                 | Viewport assumed before the real one is measured, including on the server. Default `1024 × 600`.                  |
+| `isCellEmpty`                           | `(cell: CellAddress) => boolean`    | Enables Excel-style <kbd>Ctrl</kbd>+arrow. See [Keyboard](/guide/keyboard#ctrl-arrow-in-detail).                  |
+| `maxScrollSize`                         | `number`                            | Largest scroll height the grid will create, in px. Above it, scrolling is scaled. Default 15,000,000.             |
 
 ## useRowVirtualizer
 
@@ -52,10 +56,19 @@ set of rows or their positions change.
 ## useColumnVirtualizer
 
 ```ts
-function useColumnVirtualizer(grid: GridInstance): readonly VirtualItem[];
+function useColumnVirtualizer(grid: GridInstance): readonly VirtualColumn[];
+
+interface VirtualColumn extends VirtualItem {
+  gapBefore: number; // empty px since the previous rendered column
+  gapAfter: number; // empty px before the end-pinned columns, usually 0
+  pin: "start" | "end" | null;
+  inset: number; // sticky distance from the pinned edge
+}
 ```
 
-The same for columns, with `start` measured from the left edge.
+The same for columns, with `start` measured from the start edge. Pinned
+columns are always included. Put `gapBefore` and `gapAfter` on the cells as
+margins: see [Columns](/guide/columns#pinned-columns).
 
 ## useGridNavigation
 
@@ -77,6 +90,107 @@ Returns prop getters. Spread each onto the matching element and add your own
 
 `gridProps` and the cell getters include a `ref`. If you need your own ref on
 the same element, call theirs from yours.
+
+## useColumnModel
+
+```ts
+function useColumnModel<C extends ColumnDef>(
+  initial: readonly C[] | (() => readonly C[]),
+): ColumnModel<C>;
+
+interface ColumnDef {
+  id: string;
+  width: number;
+  minWidth?: number; // default 40
+  maxWidth?: number;
+  pin?: "start" | "end";
+  hidden?: boolean;
+}
+
+interface ColumnModel<C> {
+  all: readonly C[]; // save this to restore a layout
+  visible: readonly C[]; // visible[col] is the column at grid index col
+  layout: ColumnLayout; // spread into useGrid
+  setColumns: Dispatch<SetStateAction<readonly C[]>>;
+  resize(id: string, width: number): void;
+  move(id: string, toIndex: number): void;
+  pin(id: string, pin: "start" | "end" | undefined): void;
+  setHidden(id: string, hidden: boolean): void;
+}
+```
+
+Column state. See [Columns](/guide/columns).
+
+## useRowOrder
+
+```ts
+function useRowOrder(options: {
+  rowCount: number;
+  sort?: readonly SortKey[]; // { column, direction: "asc" | "desc" }
+  getSortValue?: (row: number, column: string) => SortValue;
+  filter?: (row: number) => boolean;
+}): {
+  layout: { rowCount: number; rowOrder: Int32Array | null }; // spread into useGrid
+  toDataRow(row: number): number;
+};
+```
+
+See [Sorting and filtering](/guide/sorting-and-filtering).
+
+## useHeaderControls
+
+```ts
+function useHeaderControls<C extends ColumnDef>(
+  grid: GridInstance,
+  options: {
+    columns: ColumnModel<C>;
+    getColumnLabel(column: C): string; // used in announcements
+    sort?: readonly SortKey[];
+    onSortChange?(sort: readonly SortKey[]): void;
+    reorderable?: boolean; // default true
+  },
+): {
+  getHeaderProps(col: number): HTMLAttributes<HTMLElement>;
+  getResizeHandleProps(col: number): HTMLAttributes<HTMLElement>;
+};
+```
+
+Sorting, resizing and reordering from the headers, by mouse and keyboard.
+Spread `getHeaderProps(col)` after `getHeaderCellProps(col)`.
+
+## useCellEditing
+
+```ts
+function useCellEditing(
+  grid: GridInstance,
+  options: {
+    getCellValue(row: number, col: number): string;
+    onEdit(change: CellChange): void;
+  },
+): {
+  editing: CellAddress | null;
+  isEditing(cell: CellAddress): boolean;
+  editorProps: { ref; defaultValue: string; onBlur(): void };
+  commit(value: string): void;
+  cancel(): void;
+};
+```
+
+See [Editing](/guide/editing).
+
+## useAnnouncements
+
+```ts
+function useAnnouncements(
+  grid: GridInstance,
+  options?: { messages?: Partial<GridMessages> },
+): {
+  regionProps: HTMLAttributes<HTMLElement>;
+  announce(message: string): void;
+};
+```
+
+See [Announcements](/guide/announcements).
 
 ## useClipboard
 
@@ -123,8 +237,9 @@ interface GridState {
 
 ## Types
 
-`CellAddress`, `CellChange`, `CellRange`, `GridInstance`, `GridOptions`,
-`GridState` and `VirtualItem` are re-exported from
+`CellAddress`, `CellChange`, `CellRange`, `ColumnDef`, `ColumnPin`,
+`GridInstance`, `GridOptions`, `GridState`, `SortDirection`, `SortKey`,
+`SortValue`, `VirtualColumn` and `VirtualItem` are re-exported from
 [`@gridwright-js/core`](./core), so a React app only needs to import from
 `@gridwright-js/react`.
 

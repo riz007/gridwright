@@ -1,7 +1,7 @@
 # @gridwright-js/core
 
 ```bash
-npm install @gridwright-js/core@alpha
+npm install @gridwright-js/core
 ```
 
 The engine behind the React hooks. It has no dependencies and never touches
@@ -25,7 +25,7 @@ interface GridInstance {
 
   getState(): GridState;
   getVirtualRows(): readonly VirtualItem[];
-  getVirtualColumns(): readonly VirtualItem[];
+  getVirtualColumns(): readonly VirtualColumn[];
   getContentSize(): { width: number; height: number }; // header included
 
   setViewport(width: number, height: number): void;
@@ -141,6 +141,31 @@ type NavigationAction =
 A pure function from a key press to an action, covering the whole
 [keyboard map](/guide/keyboard). It returns `null` for keys the grid doesn't
 handle, including anything with Alt and the clipboard shortcuts.
+
+## Columns
+
+```ts
+layoutColumns(columns): { visible; layout }     // hidden dropped, pinned at their edges
+resizeColumn(columns, id, width): columns       // within minWidth and maxWidth
+moveColumn(columns, id, toIndex): columns       // within the column's pin group
+pinColumn(columns, id, "start" | "end" | undefined): columns
+setColumnHidden(columns, id, hidden): columns
+```
+
+Pure functions over an array of `ColumnDef`. They return the same array when
+nothing changed. `layout` spreads into the grid options.
+
+## Row order
+
+```ts
+createRowOrder({ rowCount, sort, getSortValue, filter }): Int32Array | null
+toggleSort(sort, column, additive?): readonly SortKey[]
+```
+
+`createRowOrder` returns the data row for each position, or `null` when nothing
+is sorted or filtered. Pass it as `rowOrder`, with its length as `rowCount`.
+The rules are in
+[Sorting and filtering](/guide/sorting-and-filtering#how-values-compare).
 
 ## Selection
 

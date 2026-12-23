@@ -7,6 +7,7 @@ import {
   type GridInstance,
 } from "@gridwright-js/core";
 import { useMemo, type ClipboardEvent } from "react";
+import { getBridge } from "./dom-bridge";
 
 export interface ClipboardOptions {
   getCellValue(row: number, col: number): string;
@@ -40,7 +41,10 @@ export function useClipboard(
       event.preventDefault();
       event.clipboardData.setData("text/plain", payload.text);
       event.clipboardData.setData("text/html", payload.html);
-      if (payload.truncated) onCopyTruncated?.();
+      if (payload.truncated) {
+        getBridge(grid).announce?.((m) => m.copyTruncated());
+        onCopyTruncated?.();
+      }
       return payload;
     };
 

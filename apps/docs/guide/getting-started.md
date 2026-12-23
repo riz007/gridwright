@@ -5,15 +5,15 @@
 ::: code-group
 
 ```bash [npm]
-npm install @gridwright-js/react@alpha
+npm install @gridwright-js/react
 ```
 
 ```bash [pnpm]
-pnpm add @gridwright-js/react@alpha
+pnpm add @gridwright-js/react
 ```
 
 ```bash [yarn]
-yarn add @gridwright-js/react@alpha
+yarn add @gridwright-js/react
 ```
 
 :::
@@ -32,7 +32,7 @@ import {
   useGrid,
   useGridNavigation,
   useRowVirtualizer,
-  type VirtualItem,
+  type VirtualColumn,
 } from "@gridwright-js/react";
 
 const ROW_HEIGHT = 32;
@@ -66,12 +66,12 @@ export function PeopleGrid({ rowCount, labels, getValue }: PeopleGridProps) {
           style={{ width, height: HEADER_HEIGHT }}
         >
           <div {...nav.getRowProps(-1)} className="grid-row">
-            {columns.map((col, i) => (
+            {columns.map((col) => (
               <div
                 key={col.index}
                 {...nav.getHeaderCellProps(col.index)}
                 className="grid-cell"
-                style={cellStyle(col, columns[i - 1])}
+                style={cellStyle(col)}
               >
                 {labels[col.index]}
               </div>
@@ -85,16 +85,17 @@ export function PeopleGrid({ rowCount, labels, getValue }: PeopleGridProps) {
               {...nav.getRowProps(row.index)}
               className="grid-row"
               style={{
+                width,
                 height: row.size,
                 transform: `translateY(${HEADER_HEIGHT + row.start}px)`,
               }}
             >
-              {columns.map((col, i) => (
+              {columns.map((col) => (
                 <div
                   key={col.index}
                   {...nav.getCellProps({ row: row.index, col: col.index })}
                   className="grid-cell"
-                  style={cellStyle(col, columns[i - 1])}
+                  style={cellStyle(col)}
                 >
                   {getValue(row.index, col.index)}
                 </div>
@@ -107,12 +108,14 @@ export function PeopleGrid({ rowCount, labels, getValue }: PeopleGridProps) {
   );
 }
 
-// Cells flow left to right; each margin covers the gap since the previous
-// rendered column. The focused column is always rendered, even when it is far
-// from the others, so the gaps aren't always zero.
-function cellStyle(col: VirtualItem, previous: VirtualItem | undefined) {
-  const previousEnd = previous ? previous.start + previous.size : 0;
-  return { width: col.size, marginLeft: col.start - previousEnd };
+// Cells flow in a row; the margins cover the columns that aren't rendered. The
+// focused column is always rendered, even when it is far from the others.
+function cellStyle(col: VirtualColumn) {
+  return {
+    width: col.size,
+    marginInlineStart: col.gapBefore,
+    marginInlineEnd: col.gapAfter,
+  };
 }
 ```
 
@@ -151,7 +154,7 @@ that makes the example above work:
 .grid-row {
   position: absolute;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   display: flex;
 }
 
@@ -164,6 +167,7 @@ that makes the example above work:
   flex: none;
   box-sizing: border-box;
   overflow: hidden;
+  user-select: none; /* dragging selects cells, not text */
 }
 
 /* State lives in attributes, so style those. */
@@ -181,6 +185,10 @@ the docs' [`custom.css`](https://github.com/riz007/gridwright/blob/main/apps/doc
 
 ## Next
 
+- Pinning, resizing and reordering: [Columns](./columns)
+- [Sorting and filtering](./sorting-and-filtering)
+- [Editing](./editing)
+- Telling screen-reader users what changed: [Announcements](./announcements)
 - Rows whose height depends on their content: [Rows of different heights](./variable-row-heights)
 - Copy and paste: [Selection and clipboard](./selection-and-clipboard)
 - What each key does: [Keyboard](./keyboard)

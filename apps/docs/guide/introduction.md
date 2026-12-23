@@ -5,10 +5,11 @@ that are hard to get right: virtualization, keyboard navigation, focus,
 selection, the clipboard and the ARIA that ties them together. You render
 plain `<div>`s with your own styles.
 
-::: warning Alpha
-`0.1.0-alpha.0` is the first prerelease. The API will change between alpha
-releases. Pin the exact version, and expect to read the changelog when you
-upgrade.
+::: info Beta
+The features planned for 1.0 are in, and the API is meant to be final. What's
+left before 1.0 is listed on the [Accessibility](./accessibility#before-1-0)
+page. If something about the API gets in your way, now is the time to
+[say so](https://github.com/riz007/gridwright/issues).
 :::
 
 ## The problem it solves
@@ -48,10 +49,17 @@ What works in this release:
 - One tab stop, and ARIA counts and indices for the whole grid
 - The [WAI-ARIA grid keyboard map](./keyboard), with Excel-style extras
 - Range and multi-range [selection, copy and paste](./selection-and-clipboard)
+- [Columns](./columns) that pin, resize, reorder and hide, with a key for
+  everything a drag does
+- [Sorting and filtering](./sorting-and-filtering) without copying your data
+- [Cell editing](./editing) with your own inputs
+- [Announcements](./announcements) for what focus alone can't tell a
+  screen-reader user
+- Right-to-left layouts
 - [Server rendering](./ssr) without hydration mismatches
 
-Not yet: cell editing, screen-reader announcements for selection changes,
-column pinning, resizing and reordering, and sort and filter hooks.
+Not planned for 1.0: tree data, row grouping, pivoting, export to PDF, and
+bindings for other frameworks.
 
 ## What it isn't
 

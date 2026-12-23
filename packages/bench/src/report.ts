@@ -28,6 +28,12 @@ export interface ScenarioResult {
   /** Intervals from every run pooled together. */
   scroll: FrameSummary;
   workPerFrame: WorkPerFrame;
+  /** Share of scroll frames with part of the body not painted yet. */
+  blankShare: number;
+  /** Until the new order is painted. Missing for horizontal scenarios. */
+  sortMs?: number;
+  filterMs?: number;
+  resizeOnTime?: number;
   maxElements: number;
   /** Total distance scrolled across runs; zero would mean nothing was measured. */
   distancePx: number;
@@ -64,13 +70,32 @@ export interface Report {
 const pct = (share: number) => `${(share * 100).toFixed(1)}%`;
 const ms = (value: number) => value.toFixed(1);
 
-/** Budgets the harness can't measure yet are listed in the report, not skipped silently. */
+/** Budgets apply to gridwright only; other libraries are there to compare. */
 export function checkBudgets(
   results: readonly ScenarioResult[],
 ): BudgetResult[] {
   const budgets: BudgetResult[] = [];
   for (const r of results) {
-    const { rows, cols } = r.scenario;
+    const { rows, cols, lib } = r.scenario;
+    if (lib !== "gridwright") continue;
+    if (rows === 100_000 && r.sortMs !== undefined) {
+      budgets.push({
+        metric: "Sort 100k rows",
+        scenario: r.label,
+        budget: "< 250ms",
+        actual: `${ms(r.sortMs)}ms`,
+        pass: r.sortMs < 250,
+      });
+    }
+    if (r.resizeOnTime !== undefined) {
+      budgets.push({
+        metric: "Column resize frame < 16.7ms",
+        scenario: r.label,
+        budget: "≥ 95% of frames on time",
+        actual: pct(r.resizeOnTime),
+        pass: r.resizeOnTime >= 0.95,
+      });
+    }
     if (rows === 100_000 && cols === 50) {
       budgets.push({
         metric: "Initial render",
@@ -129,16 +154,17 @@ export function toMarkdown({ meta, results, budgets }: Report): string {
       `viewport ${meta.viewport.width}×${meta.viewport.height} · ${meta.runs} runs per scenario · ` +
       `scroll ${meta.scroll.seconds}s at ${meta.scroll.pxPerFrame}px/frame`,
     "",
-    "| Scenario | Mount (ms) | Frame p50 / p95 / p99 (ms) | On time | Long frames | Main thread per frame (ms) | Max elements | Heap |",
-    "|---|---:|---:|---:|---:|---:|---:|---:|",
+    "| Scenario | Mount (ms) | Frame p50 / p95 / p99 (ms) | On time | Blank | Long frames | Main thread per frame (ms) | Max elements | Sort / filter (ms) | Heap |",
+    "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
   );
   for (const r of results) {
     const s = r.scroll;
     const w = r.workPerFrame;
     lines.push(
-      `| ${r.label} | ${ms(r.mountMs)} | ${ms(s.p50)} / ${ms(s.p95)} / ${ms(s.p99)} | ${pct(s.onTime)} | ` +
+      `| ${r.label} | ${ms(r.mountMs)} | ${ms(s.p50)} / ${ms(s.p95)} / ${ms(s.p99)} | ${pct(s.onTime)} | ${pct(r.blankShare)} | ` +
         `${s.longFrames} | ${w.task.toFixed(2)} (script ${w.script.toFixed(2)}, layout ${w.layout.toFixed(2)}) | ` +
-        `${r.maxElements.toLocaleString("en-US")} | ${r.heap ? `${r.heap.ratio.toFixed(2)}× (2nd half ${r.heap.secondHalfGrowth.toFixed(2)}×)` : "–"} |`,
+        `${r.maxElements.toLocaleString("en-US")} | ` +
+        `${r.sortMs === undefined ? "–" : `${r.sortMs.toFixed(0)} / ${r.filterMs!.toFixed(0)}`} | ${r.heap ? `${r.heap.ratio.toFixed(2)}× (2nd half ${r.heap.secondHalfGrowth.toFixed(2)}×)` : "–"} |`,
     );
   }
 
@@ -155,8 +181,6 @@ export function toMarkdown({ meta, results, budgets }: Report): string {
     );
   }
   lines.push(
-    "| – | Sort 100k rows | | < 250ms | not built yet |",
-    "| – | Column resize frame | | < 16.7ms | not built yet |",
     "",
     "Frame budgets are judged per vsync: a frame is on time if it arrived within 1.5 refresh " +
       `intervals (measured idle interval here: ${ms(results[0]?.scroll.vsyncMs ?? Number.NaN)}ms). ` +

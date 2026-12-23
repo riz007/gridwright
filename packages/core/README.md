@@ -6,11 +6,10 @@ virtualization geometry, keyboard navigation, selection and clipboard
 serialization for accessible data grids. No dependencies, no DOM access, no
 React.
 
-> **Alpha.** The API will change between releases. Install with
-> `@alpha` and pin the exact version.
+> **Beta.** Everything planned for 1.0 is in and the API is meant to be final.
 
 ```bash
-npm install @gridwright-js/core@alpha
+npm install @gridwright-js/core
 ```
 
 **[Documentation](https://riz007.github.io/gridwright/)** · [API reference](https://riz007.github.io/gridwright/api/core)
@@ -52,6 +51,9 @@ keep it mounted and focused.
   press to an action.
 - **Selection**: ranges with an anchor and a focus, disjoint ranges, and
   `countCells`, which counts overlapping ranges once.
+- **Columns**: pure functions to pin, move, resize and hide columns.
+- **Row order**: `createRowOrder` sorts and filters into an index map, so your
+  data stays where it is.
 - **Clipboard**: `serializeTsv` / `parseTsv` (a real parser: quoted tabs and
   newlines survive), `serializeHtml`, `copySelection`, and `resolvePaste`, which
   tiles a copied block across a larger selection the way Excel does.

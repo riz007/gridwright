@@ -8,7 +8,7 @@
     // file extensions and no TypeScript-only runtime syntax.
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "types": ["node", "vite/client"]
   },
   "include": ["src", "vite.config.ts"],

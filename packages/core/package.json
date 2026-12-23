@@ -1,6 +1,6 @@
 {
   "name": "@gridwright-js/core",
-  "version": "0.1.0-alpha.0",
+  "version": "1.0.0-beta.0",
   "description": "Framework-agnostic geometry, navigation, selection and clipboard engine for accessible virtualized grids.",
   "license": "MIT",
   "type": "module",
@@ -48,7 +48,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "tag": "alpha",
+    "tag": "latest",
     "exports": {
       ".": {
         "import": {

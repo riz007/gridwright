@@ -49,3 +49,16 @@ export function summarizeFrames(sample: ScrollSample): FrameSummary {
     longFrames: sample.longFrames.length,
   };
 }
+
+/** Share of frames that arrived within 1.5 refresh intervals, over all runs. */
+export function onTimeShare(
+  runs: readonly { vsyncMs: number; intervals: readonly number[] }[],
+): number {
+  let frames = 0;
+  let onTime = 0;
+  for (const { vsyncMs, intervals } of runs) {
+    frames += intervals.length;
+    onTime += intervals.filter((ms) => ms < vsyncMs * 1.5).length;
+  }
+  return onTime / frames;
+}

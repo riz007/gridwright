@@ -1,0 +1,50 @@
+name: Release
+
+# Push a tag such as v1.0.0-beta.1 to publish both packages. npm must list this
+# workflow as a trusted publisher for each of them; there is no token here.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - name: Check that the tag matches the packages
+        run: |
+          for name in core react; do
+            version=$(node -p "require('./packages/$name/package.json').version")
+            test "v$version" = "$GITHUB_REF_NAME" || {
+              echo "packages/$name is $version, but the tag is $GITHUB_REF_NAME"
+              exit 1
+            }
+          done
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run ci
+      # pnpm packs, because it rewrites workspace: ranges. npm publishes, because
+      # trusted publishing is documented for npm 11.5 and later.
+      - name: Publish
+        run: |
+          mkdir release
+          pnpm -r --filter './packages/{core,react}' exec pnpm pack --pack-destination "$PWD/release"
+          for name in core react; do
+            npx --yes npm@11 publish "./release/gridwright-js-$name-${GITHUB_REF_NAME#v}.tgz"
+          done
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --generate-notes \
+            $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)

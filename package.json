@@ -21,7 +21,8 @@
     "ci": "pnpm format:check && pnpm check:core-deps && pnpm typecheck && pnpm coverage && pnpm build && pnpm size && pnpm docs:build && pnpm e2e",
     "size": "size-limit",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "release:version": "node scripts/set-version.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

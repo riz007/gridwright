@@ -40,7 +40,7 @@
 .gw-row {
   position: absolute;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   display: flex;
 }
 
@@ -53,21 +53,26 @@
   flex: none;
   box-sizing: border-box;
   padding: 6px 10px;
-  border-right: 1px solid var(--vp-c-divider);
+  border-inline-end: 1px solid var(--vp-c-divider);
   border-bottom: 1px solid var(--vp-c-divider);
   white-space: pre-wrap;
   overflow: hidden;
   outline: none;
   color: var(--vp-c-text-1);
+  /* Opaque, so cells scrolling under a pinned column stay hidden. */
+  background: var(--vp-c-bg);
+  user-select: none;
 }
 
 .gw-header-cell {
+  position: relative;
+  background: var(--vp-c-bg-soft);
   font-weight: 600;
   white-space: nowrap;
 }
 
 .gw-cell[aria-selected="true"] {
-  background: var(--vp-c-brand-soft);
+  background: linear-gradient(var(--vp-c-brand-soft) 0 100%), var(--vp-c-bg);
 }
 
 .gw-cell[tabindex="0"]:focus {
@@ -79,4 +84,41 @@
   margin: 8px 0 0;
   font-size: 13px;
   color: var(--vp-c-text-2);
+}
+
+.gw-resize {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.gw-header-cell[aria-sort="ascending"]::after {
+  content: " ▲" / "";
+}
+
+.gw-header-cell[aria-sort="descending"]::after {
+  content: " ▼" / "";
+}
+
+.gw-editor {
+  width: 100%;
+  border: 0;
+  padding: 0;
+  outline: none;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+
+.gw-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

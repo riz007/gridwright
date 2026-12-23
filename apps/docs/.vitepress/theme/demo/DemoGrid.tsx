@@ -1,22 +1,34 @@
+import { countCells } from "@gridwright-js/core";
 import {
-  countCells,
-  type CellChange,
-  type VirtualItem,
-} from "@gridwright-js/core";
-import {
+  useAnnouncements,
+  useCellEditing,
   useClipboard,
+  useColumnModel,
   useColumnVirtualizer,
   useGrid,
   useGridNavigation,
   useGridState,
+  useHeaderControls,
   useRowMeasurement,
+  useRowOrder,
   useRowVirtualizer,
+  type CellChange,
+  type SortKey,
+  type VirtualColumn,
 } from "@gridwright-js/react";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type CSSProperties } from "react";
 
 const ROW_HEIGHT = 32;
 const HEADER_HEIGHT = 34;
-const COLUMNS = ["#", "Name", "City", "Score", "Joined", "Notes"];
+const COLUMNS = [
+  { id: "0", label: "#", width: 90, pin: "start" as const },
+  { id: "1", label: "Name", width: 150 },
+  { id: "2", label: "City", width: 150 },
+  { id: "3", label: "Score", width: 150 },
+  { id: "4", label: "Joined", width: 150 },
+  { id: "5", label: "Notes", width: 260 },
+];
+const getColumnLabel = (column: (typeof COLUMNS)[number]) => column.label;
 const FIRST = [
   "Ada",
   "Grace",
@@ -83,8 +95,6 @@ function generated(row: number, col: number): string {
   }
 }
 
-const columnWidth = (col: number) => (col === 0 ? 90 : col === 5 ? 260 : 150);
-
 export interface DemoGridProps {
   rows: number;
   variable: boolean;
@@ -92,32 +102,60 @@ export interface DemoGridProps {
 
 export function DemoGrid({ rows: rowCount, variable }: DemoGridProps) {
   const [edits, setEdits] = useState(() => new Map<string, string>());
-  const getValue = useCallback(
-    (row: number, col: number) =>
-      edits.get(`${row}:${col}`) ?? generated(row, col),
+  const [sort, setSort] = useState<readonly SortKey[]>([]);
+  const model = useColumnModel(COLUMNS);
+  const { visible } = model;
+
+  // By data row and column id. The grid below works in positions.
+  const read = useCallback(
+    (dataRow: number, id: string) =>
+      edits.get(`${dataRow}:${id}`) ?? generated(dataRow, Number(id)),
     [edits],
   );
-  const applyChanges = useCallback((changes: CellChange[]) => {
-    setEdits((previous) => {
-      const next = new Map(previous);
-      for (const { row, col, value } of changes)
-        next.set(`${row}:${col}`, value);
-      return next;
-    });
-  }, []);
+  const getSortValue = useCallback(
+    (dataRow: number, id: string) => {
+      const value = read(dataRow, id);
+      const number = Number(value);
+      const numeric = id === "0" || id === "3";
+      return numeric && value !== "" && !Number.isNaN(number) ? number : value;
+    },
+    [read],
+  );
+  const { layout, toDataRow } = useRowOrder({ rowCount, sort, getSortValue });
+
+  const getValue = useCallback(
+    (row: number, col: number) => read(toDataRow(row), visible[col]!.id),
+    [read, toDataRow, visible],
+  );
+  const applyChanges = useCallback(
+    (changes: CellChange[]) => {
+      setEdits((previous) => {
+        const next = new Map(previous);
+        for (const { row, col, value } of changes)
+          next.set(`${toDataRow(row)}:${visible[col]!.id}`, value);
+        return next;
+      });
+    },
+    [toDataRow, visible],
+  );
   const isCellEmpty = useCallback(
     ({ row, col }: { row: number; col: number }) => getValue(row, col) === "",
     [getValue],
   );
 
+  const isCellEditable = useCallback(
+    ({ col }: { col: number }) => visible[col]!.id !== "0",
+    [visible],
+  );
+
   const grid = useGrid({
-    rowCount,
-    columnCount: COLUMNS.length,
+    ...layout,
+    ...model.layout,
     rowHeight: ROW_HEIGHT,
     measureRows: variable,
-    columnWidth,
     headerHeight: HEADER_HEIGHT,
     isCellEmpty,
+    isCellEditable,
   });
   const rows = useRowVirtualizer(grid);
   const columns = useColumnVirtualizer(grid);
@@ -129,6 +167,17 @@ export function DemoGrid({ rows: rowCount, variable }: DemoGridProps) {
     onPaste: applyChanges,
     onCut: applyChanges,
   });
+  const editing = useCellEditing(grid, {
+    getCellValue: getValue,
+    onEdit: (change) => applyChanges([change]),
+  });
+  const headers = useHeaderControls(grid, {
+    columns: model,
+    getColumnLabel,
+    sort,
+    onSortChange: setSort,
+  });
+  const { regionProps } = useAnnouncements(grid);
   const { width, height } = grid.getContentSize();
 
   return (
@@ -146,14 +195,19 @@ export function DemoGrid({ rows: rowCount, variable }: DemoGridProps) {
             style={{ width, height: HEADER_HEIGHT }}
           >
             <div {...nav.getRowProps(-1)} className="gw-row gw-header-row">
-              {columns.map((col, i) => (
+              {columns.map((col) => (
                 <div
                   key={col.index}
                   {...nav.getHeaderCellProps(col.index)}
+                  {...headers.getHeaderProps(col.index)}
                   className="gw-cell gw-header-cell"
-                  style={cellStyle(col, columns[i - 1])}
+                  style={cellStyle(col)}
                 >
-                  {COLUMNS[col.index]}
+                  {visible[col.index]!.label}
+                  <span
+                    {...headers.getResizeHandleProps(col.index)}
+                    className="gw-resize"
+                  />
                 </div>
               ))}
             </div>
@@ -173,21 +227,33 @@ export function DemoGrid({ rows: rowCount, variable }: DemoGridProps) {
                     : { height: row.size }),
                 }}
               >
-                {columns.map((col, i) => (
-                  <div
-                    key={col.index}
-                    {...nav.getCellProps({ row: row.index, col: col.index })}
-                    className="gw-cell"
-                    style={cellStyle(col, columns[i - 1])}
-                  >
-                    {getValue(row.index, col.index)}
-                  </div>
-                ))}
+                {columns.map((col) => {
+                  const cell = { row: row.index, col: col.index };
+                  return (
+                    <div
+                      key={col.index}
+                      {...nav.getCellProps(cell)}
+                      className="gw-cell"
+                      style={cellStyle(col)}
+                    >
+                      {editing.isEditing(cell) ? (
+                        <input
+                          {...editing.editorProps}
+                          className="gw-editor"
+                          aria-label={visible[col.index]!.label}
+                        />
+                      ) : (
+                        getValue(row.index, col.index)
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             ))}
           </div>
         </div>
       </div>
+      <p {...regionProps} className="gw-hidden" />
       <p className="gw-status" aria-hidden="true">
         Row {(state.active.row + 1).toLocaleString("en-US")} of{" "}
         {rowCount.toLocaleString("en-US")} · column {state.active.col + 1} ·{" "}
@@ -198,12 +264,15 @@ export function DemoGrid({ rows: rowCount, variable }: DemoGridProps) {
   );
 }
 
-/**
- * Cells flow left to right, each with a margin covering the gap since the
- * previous rendered column. Rows then get their height from content, which
- * measured rows need, and the focus-pinned column can sit far from the rest.
- */
-function cellStyle(col: VirtualItem, previous: VirtualItem | undefined) {
-  const previousEnd = previous ? previous.start + previous.size : 0;
-  return { width: col.size, marginLeft: col.start - previousEnd };
+function cellStyle(col: VirtualColumn): CSSProperties {
+  return {
+    width: col.size,
+    marginInlineStart: col.gapBefore,
+    marginInlineEnd: col.gapAfter,
+    ...(col.pin === "start" && {
+      position: "sticky",
+      insetInlineStart: col.inset,
+      zIndex: 1,
+    }),
+  };
 }

@@ -1,3 +1,4 @@
+import type { ColumnPin } from "../columns";
 import type { GeometryEngine, IndexRange, ScrollScale } from "../geometry";
 import {
   createFixedGeometry,
@@ -16,7 +17,8 @@ import {
   toRect,
   type Selection,
 } from "../selection";
-import type { CellAddress } from "../types";
+import type { RowOrder } from "../rows";
+import type { CellAddress, ColumnId } from "../types";
 
 export interface GridOptions {
   rowCount: number;
@@ -26,6 +28,21 @@ export interface GridOptions {
   /** Set when rows can differ in height and will be measured after render. */
   measureRows?: boolean;
   columnWidth: number | ((col: number) => number);
+  /**
+   * Column ids by grid index. With them the active cell follows its column
+   * when columns are reordered, hidden or pinned.
+   */
+  columnIds?: readonly ColumnId[];
+  /** Columns at the start / end that stay put during horizontal scrolling. */
+  pinnedStart?: number;
+  pinnedEnd?: number;
+  /**
+   * Result of `createRowOrder` when rows are sorted or filtered. `rowCount` is
+   * then its length. Measured heights follow their rows through a new order.
+   */
+  rowOrder?: RowOrder | null;
+  /** Swaps the left and right arrow keys. Scroll offsets are always from the start edge. */
+  direction?: "ltr" | "rtl";
   /** Height of the sticky header block inside the scroll container. Default 0. */
   headerHeight?: number;
   headerRowCount?: number;
@@ -35,6 +52,8 @@ export interface GridOptions {
   initialViewport?: { width: number; height: number };
   /** Lets Ctrl+arrow find the edges of filled regions. */
   isCellEmpty?: (cell: CellAddress) => boolean;
+  /** Which cells Enter, F2 and double-click can edit. None by default. */
+  isCellEditable?: (cell: CellAddress) => boolean;
   maxScrollSize?: number;
 }
 
@@ -43,6 +62,16 @@ export interface VirtualItem {
   /** Offset in px from the start of the body, ready to use in a transform. */
   start: number;
   size: number;
+}
+
+export interface VirtualColumn extends VirtualItem {
+  /** Empty px between the previous rendered column and this one. */
+  gapBefore: number;
+  /** Empty px between this column and the pinned end columns. Usually 0. */
+  gapAfter: number;
+  pin: ColumnPin | null;
+  /** For a pinned column, its sticky distance from the edge it is pinned to. */
+  inset: number;
 }
 
 export interface GridState {
@@ -64,7 +93,7 @@ export interface GridInstance {
 
   getState(): GridState;
   getVirtualRows(): readonly VirtualItem[];
-  getVirtualColumns(): readonly VirtualItem[];
+  getVirtualColumns(): readonly VirtualColumn[];
   /** Size of the scrollable content in px, header included. */
   getContentSize(): { width: number; height: number };
 
@@ -85,6 +114,7 @@ export interface GridInstance {
     modifiers: { shift?: boolean; mod?: boolean },
   ): void;
   setSelection(selection: Selection): void;
+  /** Starting an edit does nothing when the active cell isn't editable. */
   setEditing(editing: boolean): void;
   /** Resolve and apply a key press. Returns the action so callers can preventDefault and react. */
   handleKey(input: KeyInput): NavigationAction | null;
@@ -94,14 +124,17 @@ const DEFAULT_VIEWPORT = { width: 1024, height: 600 };
 
 export function createGrid(initialOptions: GridOptions): GridInstance {
   let options = initialOptions;
-  let rows = createRowGeometry(options);
+  // Measured heights by data row, filled in when the row order changes.
+  const heights = new Map<number, number>();
+  let rows = createRowGeometry(options, heights);
   let columns = createColumnGeometry(options);
   let columnWidthSource = options.columnWidth;
 
   let viewport = options.initialViewport ?? DEFAULT_VIEWPORT;
   let scroll: ScrollPosition = { top: 0, left: 0 };
   let rowScale = makeRowScale();
-  let geometryVersion = 0;
+  let rowVersion = 0;
+  let columnVersion = 0;
 
   let state: GridState = {
     active: { row: 0, col: 0 },
@@ -134,14 +167,40 @@ export function createGrid(initialOptions: GridOptions): GridInstance {
     );
   }
 
+  /** Indices of the first unpinned column and the first one pinned to the end. */
+  function unpinned(): IndexRange {
+    const { count } = columns;
+    const start = Math.min(options.pinnedStart ?? 0, count);
+    return { start, end: Math.max(start, count - (options.pinnedEnd ?? 0)) };
+  }
+
+  /** The strip between the pinned columns, in content px. */
+  function unpinnedViewport() {
+    const { start, end } = unpinned();
+    const startWidth = columns.getOffsetForIndex(start);
+    const endWidth = columns.getTotalSize() - columns.getOffsetForIndex(end);
+    return {
+      from: scroll.left + startWidth,
+      size: Math.max(1, viewport.width - startWidth - endWidth),
+      startWidth,
+    };
+  }
+
   function visibleColumns(overscan: number): IndexRange {
-    return columns.getRange(scroll.left, viewport.width, overscan);
+    const { start, end } = unpinned();
+    if (start === end) return { start, end };
+    const { from, size } = unpinnedViewport();
+    const range = columns.getRange(from, size, overscan);
+    return {
+      start: Math.min(Math.max(range.start, start), end - 1),
+      end: Math.max(Math.min(range.end, end), start + 1),
+    };
   }
 
   // Snapshots are cached so useSyncExternalStore only re-renders when the
   // rendered window actually changes, not on every scroll event.
   let rowCache: { key: string; items: VirtualItem[] } = { key: "", items: [] };
-  let columnCache: { key: string; items: VirtualItem[] } = {
+  let columnCache: { key: string; items: VirtualColumn[] } = {
     key: "",
     items: [],
   };
@@ -153,9 +212,9 @@ export function createGrid(initialOptions: GridOptions): GridInstance {
     // position, so the cache can't outlive it.
     const scrollKey =
       rowScale.factor === 1 ? 0 : `${rowScale.factor}@${scroll.top}`;
-    const key = `${range.start}:${range.end}:${forced}:${geometryVersion}:${scrollKey}`;
+    const key = `${range.start}:${range.end}:${forced}:${rowVersion}:${scrollKey}`;
     if (key !== rowCache.key) {
-      const indices = withForced(range, forced, rows.count);
+      const indices = withForced(range, forced, 0, rows.count);
       const maxStart = Math.max(0, rowScale.scrollSize);
       rowCache = {
         key,
@@ -181,23 +240,66 @@ export function createGrid(initialOptions: GridOptions): GridInstance {
   function getVirtualColumns() {
     const range = visibleColumns(options.overscanColumns ?? 2);
     const forced = state.active.col;
-    const key = `${range.start}:${range.end}:${forced}:${geometryVersion}`;
-    if (key !== columnCache.key) {
-      columnCache = {
-        key,
-        items: withForced(range, forced, columns.count).map((index) => ({
-          index,
-          start: columns.getOffsetForIndex(index),
-          size: columns.getSize(index),
-        })),
-      };
-    }
+    const key = `${range.start}:${range.end}:${forced}:${columnVersion}`;
+    if (key !== columnCache.key)
+      columnCache = { key, items: layOutColumns(range, forced) };
     return columnCache.items;
+  }
+
+  function layOutColumns(range: IndexRange, forced: number): VirtualColumn[] {
+    const { start: firstUnpinned, end: firstPinnedEnd } = unpinned();
+    const total = columns.getTotalSize();
+    const middle = withForced(range, forced, firstUnpinned, firstPinnedEnd);
+    const indices = [
+      ...sequence(0, firstUnpinned),
+      ...middle,
+      ...sequence(firstPinnedEnd, columns.count),
+    ];
+    let previousEnd = 0;
+    return indices.map((index) => {
+      const start = columns.getOffsetForIndex(index);
+      const size = columns.getSize(index);
+      const pin =
+        index < firstUnpinned
+          ? "start"
+          : index >= firstPinnedEnd
+            ? "end"
+            : null;
+      const item: VirtualColumn = {
+        index,
+        start,
+        size,
+        pin,
+        inset: pin === "end" ? total - start - size : pin ? start : 0,
+        // A sticky element can't travel across its own margin, so the space
+        // before the end-pinned columns belongs to the column in front of it.
+        gapBefore: pin === "end" ? 0 : start - previousEnd,
+        gapAfter:
+          index === middle.at(-1) && firstPinnedEnd < columns.count
+            ? columns.getOffsetForIndex(firstPinnedEnd) - start - size
+            : 0,
+      };
+      previousEnd = start + size;
+      return item;
+    });
   }
 
   function setState(next: Partial<GridState>) {
     state = { ...state, ...next };
     emit();
+  }
+
+  function canEdit(cell: CellAddress) {
+    return cell.row >= 0 && Boolean(options.isCellEditable?.(cell));
+  }
+
+  function saveHeights({ rowOrder, rowHeight }: GridOptions) {
+    for (let index = 0; index < rows.count; index++) {
+      const height = rows.getSize(index);
+      const row = rowOrder ? rowOrder[index]! : index;
+      if (height !== rowHeight) heights.set(row, height);
+      else heights.delete(row);
+    }
   }
 
   function extent(): CellAddress {
@@ -265,28 +367,58 @@ export function createGrid(initialOptions: GridOptions): GridInstance {
     setOptions(next) {
       const previous = options;
       options = next;
+      const reordered = (next.rowOrder ?? null) !== (previous.rowOrder ?? null);
+      if (reordered && previous.measureRows) saveHeights(previous);
       if (
         next.measureRows !== previous.measureRows ||
+        (reordered && next.measureRows) ||
         (!next.measureRows && next.rowHeight !== previous.rowHeight)
       ) {
-        rows = createRowGeometry(next);
-        geometryVersion++;
+        rows = createRowGeometry(next, heights);
+        rowVersion++;
       } else if (next.rowCount !== rows.count) {
         rows.setCount(next.rowCount);
-        geometryVersion++;
+        rowVersion++;
       }
       // Column widths are usually an inline function, so compare the source
       // identity rather than the count alone.
       if (
         next.columnWidth !== columnWidthSource ||
-        next.columnCount !== columns.count
+        next.columnCount !== columns.count ||
+        next.pinnedStart !== previous.pinnedStart ||
+        next.pinnedEnd !== previous.pinnedEnd
       ) {
         columns = createColumnGeometry(next);
         columnWidthSource = next.columnWidth;
-        geometryVersion++;
+        columnVersion++;
       }
       rowScale = makeRowScale();
-      state = { ...state, active: clampCell(state.active, next) };
+
+      const rearranged = !sameIds(previous.columnIds, next.columnIds);
+      const active = clampCell(
+        rearranged ? followColumn(state.active, previous, next) : state.active,
+        next,
+      );
+      const moved =
+        active.row !== state.active.row || active.col !== state.active.col;
+      // Ranges are positions. They go stale when the positions hold other
+      // cells, or none.
+      const stale =
+        reordered ||
+        rearranged ||
+        state.selection
+          .map(toRect)
+          .some(
+            ({ bottom, right }) =>
+              bottom >= next.rowCount || right >= next.columnCount,
+          );
+      if (moved || stale) {
+        state = {
+          active,
+          selection: stale ? emptySelection : state.selection,
+          editing: false,
+        };
+      }
     },
 
     subscribe(listener) {
@@ -323,7 +455,7 @@ export function createGrid(initialOptions: GridOptions): GridInstance {
         height,
         rowScale.toVirtual(scroll.top),
       );
-      geometryVersion++;
+      rowVersion++;
       rowScale = makeRowScale();
       emit();
       return scrollCompensation === 0
@@ -342,12 +474,13 @@ export function createGrid(initialOptions: GridOptions): GridInstance {
         else if (end > viewTop + bodyHeight())
           top = rowScale.toPhysical(end - bodyHeight());
       }
-      if (cell.col >= 0 && cell.col < columns.count) {
+      const middle = unpinned();
+      if (cell.col >= middle.start && cell.col < middle.end) {
+        const { from, size, startWidth } = unpinnedViewport();
         const start = columns.getOffsetForIndex(cell.col);
         const end = start + columns.getSize(cell.col);
-        if (start < scroll.left) left = start;
-        else if (end > scroll.left + viewport.width)
-          left = end - viewport.width;
+        if (start < from) left = start - startWidth;
+        else if (end > from + size) left = end - size - startWidth;
       }
       return top === scroll.top && left === scroll.left ? null : { top, left };
     },
@@ -376,13 +509,14 @@ export function createGrid(initialOptions: GridOptions): GridInstance {
     },
 
     setEditing(editing) {
-      if (editing !== state.editing) setState({ editing });
+      if (editing === state.editing) return;
+      if (!editing || canEdit(state.active)) setState({ editing });
     },
 
     handleKey(input) {
       const action = resolve(
         { active: state.active, extent: extent(), editing: state.editing },
-        input,
+        options.direction === "rtl" ? mirrorArrows(input) : input,
         {
           rowCount: options.rowCount,
           colCount: options.columnCount,
@@ -391,16 +525,23 @@ export function createGrid(initialOptions: GridOptions): GridInstance {
         },
         options.isCellEmpty ? { isEmpty: options.isCellEmpty } : {},
       );
-      if (action) apply(action);
+      if (!action) return null;
+      if (action.type === "edit-start" && !canEdit(state.active)) return null;
+      apply(action);
       return action;
     },
   };
 }
 
-function createRowGeometry(options: GridOptions): GeometryEngine {
-  return options.measureRows
-    ? createVariableGeometry(options.rowCount, options.rowHeight)
-    : createFixedGeometry(options.rowCount, options.rowHeight);
+function createRowGeometry(
+  { measureRows, rowCount, rowHeight, rowOrder }: GridOptions,
+  heights: ReadonlyMap<number, number>,
+): GeometryEngine {
+  if (!measureRows) return createFixedGeometry(rowCount, rowHeight);
+  return createVariableGeometry(
+    rowCount,
+    (index) => heights.get(rowOrder ? rowOrder[index]! : index) ?? rowHeight,
+  );
 }
 
 function createColumnGeometry({
@@ -412,17 +553,54 @@ function createColumnGeometry({
     : createVariableGeometry(columnCount, columnWidth);
 }
 
-/** The window plus one extra index, kept sorted, when focus sits outside it. */
+/** The window plus one extra index from [min, max), kept sorted, when focus sits outside it. */
 function withForced(
   { start, end }: IndexRange,
   forced: number,
-  count: number,
+  min: number,
+  max: number,
 ): number[] {
-  const indices: number[] = [];
-  if (forced >= 0 && forced < count && forced < start) indices.push(forced);
-  for (let i = start; i < end; i++) indices.push(i);
-  if (forced >= end && forced < count) indices.push(forced);
+  const indices = sequence(start, end);
+  if (forced >= min && forced < start) indices.unshift(forced);
+  if (forced >= end && forced < max) indices.push(forced);
   return indices;
+}
+
+function sequence(start: number, end: number): number[] {
+  const indices: number[] = [];
+  for (let i = start; i < end; i++) indices.push(i);
+  return indices;
+}
+
+function sameIds(
+  a: readonly ColumnId[] = [],
+  b: readonly ColumnId[] = [],
+): boolean {
+  return a === b || (a.length === b.length && a.every((id, i) => id === b[i]));
+}
+
+function followColumn(
+  cell: CellAddress,
+  previous: GridOptions,
+  next: GridOptions,
+): CellAddress {
+  const id = previous.columnIds?.[cell.col];
+  const col = id === undefined ? -1 : (next.columnIds?.indexOf(id) ?? -1);
+  return col === -1 ? cell : { row: cell.row, col };
+}
+
+function mirrorArrows(input: KeyInput): KeyInput {
+  if (input.key !== "ArrowLeft" && input.key !== "ArrowRight") return input;
+  // Copied field by field: a KeyboardEvent's properties are getters on its
+  // prototype, which spreading would lose.
+  const { shiftKey, ctrlKey, metaKey, altKey } = input;
+  return {
+    key: input.key === "ArrowLeft" ? "ArrowRight" : "ArrowLeft",
+    shiftKey: Boolean(shiftKey),
+    ctrlKey: Boolean(ctrlKey),
+    metaKey: Boolean(metaKey),
+    altKey: Boolean(altKey),
+  };
 }
 
 function clampCell(cell: CellAddress, options: GridOptions): CellAddress {

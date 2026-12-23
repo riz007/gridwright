@@ -52,8 +52,8 @@ The selection is written to the clipboard twice:
   the structure.
 
 A selection made of several ranges can't be represented as one table, so only
-the first range is copied and `onCopyTruncated` is called. Use it to tell the
-user.
+the first range is copied. [`useAnnouncements`](./announcements) says so, and
+`onCopyTruncated` is called so you can show it as well.
 
 Cut copies first, then calls `onCut` with an empty string for every copied
 cell.

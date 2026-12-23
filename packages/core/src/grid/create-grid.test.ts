@@ -119,7 +119,7 @@ describe("createGrid", () => {
     });
 
     it("tracks edit mode", () => {
-      const grid = createGrid(base);
+      const grid = createGrid({ ...base, isCellEditable: () => true });
       expect(grid.handleKey({ key: "Enter" })).toEqual({ type: "edit-start" });
       expect(grid.getState().editing).toBe(true);
       grid.handleKey({ key: "Tab" });
@@ -192,6 +192,170 @@ describe("createGrid", () => {
     it("returns null when the cell is already visible", () => {
       expect(createGrid(base).getScrollToCell({ row: 3, col: 2 })).toBeNull();
     });
+  });
+
+  describe("editing", () => {
+    it("only starts in editable body cells", () => {
+      const grid = createGrid({
+        ...base,
+        isCellEditable: ({ col }) => col === 1,
+      });
+      expect(grid.handleKey({ key: "Enter" })).toBeNull();
+      grid.setEditing(true);
+      expect(grid.getState().editing).toBe(false);
+      grid.setActive({ row: 0, col: 1 });
+      expect(grid.handleKey({ key: "F2" })).toEqual({ type: "edit-start" });
+      grid.handleKey({ key: "Escape" });
+      grid.setActive({ row: -1, col: 1 });
+      expect(grid.handleKey({ key: "Enter" })).toBeNull();
+    });
+  });
+
+  describe("pinned columns", () => {
+    // 10 of 50 columns fit; two are pinned to each side, so 6 scroll.
+    const pinned = {
+      ...base,
+      overscanColumns: 0,
+      pinnedStart: 2,
+      pinnedEnd: 2,
+    };
+
+    it("always renders them, with the unpinned window in between", () => {
+      const grid = createGrid(pinned);
+      expect(indices(grid.getVirtualColumns())).toEqual([
+        0, 1, 2, 3, 4, 5, 6, 7, 48, 49,
+      ]);
+      grid.setScroll({ top: 0, left: 1200 });
+      expect(indices(grid.getVirtualColumns())).toEqual([
+        0, 1, 12, 13, 14, 15, 16, 17, 48, 49,
+      ]);
+    });
+
+    it("gives gaps that add up to the full width, none on the end pins", () => {
+      const grid = createGrid(pinned);
+      grid.setActive({ row: 0, col: 40 });
+      grid.setScroll({ top: 0, left: 1200 });
+      const items = grid.getVirtualColumns();
+      const width = items.reduce(
+        (sum, c) => sum + c.gapBefore + c.size + c.gapAfter,
+        0,
+      );
+      expect(width).toBe(50 * 120);
+      expect(indices(items)).toContain(40);
+      expect(
+        items.filter((c) => c.pin === "end").map((c) => c.gapBefore),
+      ).toEqual([0, 0]);
+      expect(items.filter((c) => c.pin).map((c) => c.inset)).toEqual([
+        0, 120, 120, 0,
+      ]);
+    });
+
+    it("scrolls a cell clear of the pinned columns, and never for a pinned one", () => {
+      const grid = createGrid(pinned);
+      grid.setScroll({ top: 0, left: 1200 });
+      expect(grid.getScrollToCell({ row: 0, col: 11 })?.left).toBe(1080);
+      expect(grid.getScrollToCell({ row: 0, col: 18 })?.left).toBe(1320);
+      expect(grid.getScrollToCell({ row: 0, col: 0 })).toBeNull();
+      expect(grid.getScrollToCell({ row: 0, col: 49 })).toBeNull();
+    });
+
+    it("copes with every column pinned and with pins wider than the viewport", () => {
+      const all = createGrid({ ...base, columnCount: 3, pinnedStart: 3 });
+      expect(indices(all.getVirtualColumns())).toEqual([0, 1, 2]);
+      const narrow = createGrid({
+        ...pinned,
+        initialViewport: { width: 200, height: 600 },
+      });
+      expect(indices(narrow.getVirtualColumns())).toEqual([0, 1, 2, 48, 49]);
+    });
+  });
+
+  describe("rearranging columns", () => {
+    const ids = { ...base, columnCount: 3, columnIds: ["a", "b", "c"] };
+
+    it("keeps the active cell on its column and drops stale ranges", () => {
+      const grid = createGrid(ids);
+      grid.selectFromPointer({ row: 4, col: 0 }, {});
+      grid.setOptions({ ...ids, columnIds: ["b", "c", "a"] });
+      expect(grid.getState()).toMatchObject({
+        active: { row: 4, col: 2 },
+        selection: [],
+      });
+    });
+
+    it("leaves state alone when only widths change", () => {
+      const grid = createGrid(ids);
+      grid.selectFromPointer({ row: 4, col: 0 }, {});
+      const before = grid.getState();
+      grid.setOptions({ ...ids, columnIds: ["a", "b", "c"], columnWidth: 80 });
+      expect(grid.getState()).toBe(before);
+    });
+
+    it("resize-during-scroll: a resize does not touch row geometry", () => {
+      const measured = { ...ids, measureRows: true };
+      const grid = createGrid(measured);
+      grid.measureRow(2, 90);
+      grid.setScroll({ top: 4000, left: 0 });
+      const rows = grid.getVirtualRows();
+      const { height } = grid.getContentSize();
+      grid.setOptions({ ...measured, columnWidth: 300 });
+      expect(grid.getVirtualRows()).toBe(rows);
+      expect(grid.getContentSize()).toEqual({ width: 900, height });
+    });
+  });
+
+  describe("row order", () => {
+    it("moves measured heights with their rows, through a filter and back", () => {
+      const options = { ...base, rowCount: 4, measureRows: true };
+      const grid = createGrid(options);
+      grid.measureRow(1, 100);
+      const sizes = () => grid.getVirtualRows().map((row) => row.size);
+
+      grid.setOptions({ ...options, rowOrder: Int32Array.of(3, 2, 1, 0) });
+      expect(sizes()).toEqual([32, 32, 100, 32]);
+      grid.setOptions({
+        ...options,
+        rowCount: 2,
+        rowOrder: Int32Array.of(3, 0),
+      });
+      expect(sizes()).toEqual([32, 32]);
+      grid.setOptions(options);
+      expect(sizes()).toEqual([32, 100, 32, 32]);
+    });
+
+    it("clears the selection and any open edit", () => {
+      const options = { ...base, isCellEditable: () => true };
+      const grid = createGrid(options);
+      grid.selectFromPointer({ row: 1, col: 1 }, {});
+      grid.setEditing(true);
+      grid.setOptions({
+        ...options,
+        rowCount: 2,
+        rowOrder: Int32Array.of(5, 6),
+      });
+      expect(grid.getState()).toEqual({
+        active: { row: 1, col: 1 },
+        selection: [],
+        editing: false,
+      });
+    });
+  });
+
+  it("drops a selection that reaches past the new row count", () => {
+    const grid = createGrid(base);
+    grid.handleKey({ key: "a", ctrlKey: true });
+    grid.setOptions({ ...base, rowCount: 10 });
+    expect(grid.getState().selection).toEqual([]);
+  });
+
+  it("swaps the horizontal arrows in RTL", () => {
+    const grid = createGrid({ ...base, direction: "rtl" });
+    grid.handleKey({ key: "ArrowLeft" });
+    grid.handleKey({ key: "ArrowLeft", shiftKey: true });
+    expect(grid.getState().active.col).toBe(1);
+    expect(grid.getState().selection[0]?.focus.col).toBe(2);
+    grid.handleKey({ key: "ArrowRight" });
+    expect(grid.getState().active.col).toBe(0);
   });
 
   describe("scaled scrolling", () => {

@@ -3,11 +3,10 @@
 Headless, virtualized data grid hooks for React 19, built so that keyboard and
 screen-reader users get a working grid at a million rows.
 
-> **Alpha.** The API will change between releases. Install with
-> `@alpha` and pin the exact version.
+> **Beta.** Everything planned for 1.0 is in and the API is meant to be final.
 
 ```bash
-npm install @gridwright-js/react@alpha
+npm install @gridwright-js/react
 ```
 
 **[Documentation and live demo](https://riz007.github.io/gridwright/)**
@@ -24,10 +23,10 @@ hard to get right:
   range selection, Ctrl+A and Shift/Ctrl+Space.
 - Copy as TSV and HTML, and paste with a real TSV parser, so quoted tabs and
   newlines survive a round trip through Excel or Google Sheets.
+- Pinned, resizable and reorderable columns, sorting and filtering, and cell
+  editing, all usable from the keyboard.
+- A live region that tells screen-reader users what focus alone can't.
 - SSR renders a stable first window that hydrates without mismatches.
-
-Not in this release: cell editing, live-region announcements, column
-pinning/resizing/reordering, and sort or filter hooks.
 
 ## Example
 
@@ -175,15 +174,20 @@ same frame, so the content you're looking at doesn't jump.
 
 ## Hooks
 
-| Hook                          | Returns                                                              |
-| ----------------------------- | -------------------------------------------------------------------- |
-| `useGrid(options)`            | The grid instance. Options are re-read on every render.              |
-| `useRowVirtualizer(grid)`     | Rows to render: `{ index, start, size }[]`.                          |
-| `useColumnVirtualizer(grid)`  | Columns to render, same shape.                                       |
-| `useGridNavigation(grid)`     | Prop getters for the grid, row groups, rows, cells and header cells. |
-| `useClipboard(grid, options)` | `onCopy` / `onCut` / `onPaste` handlers for the grid element.        |
-| `useRowMeasurement(grid)`     | A ref factory for measured rows.                                     |
-| `useGridState(grid)`          | `{ active, selection, editing }`.                                    |
+| Hook                               | Returns                                                              |
+| ---------------------------------- | -------------------------------------------------------------------- |
+| `useGrid(options)`                 | The grid instance. Options are re-read on every render.              |
+| `useRowVirtualizer(grid)`          | Rows to render: `{ index, start, size }[]`.                          |
+| `useColumnVirtualizer(grid)`       | Columns to render, same shape.                                       |
+| `useGridNavigation(grid)`          | Prop getters for the grid, row groups, rows, cells and header cells. |
+| `useClipboard(grid, options)`      | `onCopy` / `onCut` / `onPaste` handlers for the grid element.        |
+| `useRowMeasurement(grid)`          | A ref factory for measured rows.                                     |
+| `useGridState(grid)`               | `{ active, selection, editing }`.                                    |
+| `useColumnModel(columns)`          | Column order, widths, pinning and visibility.                        |
+| `useHeaderControls(grid, options)` | Header props for sorting, resizing and reordering.                   |
+| `useRowOrder(options)`             | Sorted and filtered row order, without touching your data.           |
+| `useCellEditing(grid, options)`    | Props for the editor in the active cell.                             |
+| `useAnnouncements(grid)`           | Props for a live region, and `announce()`.                           |
 
 All state lives in a framework-free store from
 [`@gridwright-js/core`](https://www.npmjs.com/package/@gridwright-js/core), which

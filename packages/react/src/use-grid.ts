@@ -3,6 +3,7 @@ import {
   type GridInstance,
   type GridOptions,
   type GridState,
+  type VirtualColumn,
   type VirtualItem,
 } from "@gridwright-js/core";
 import { useState, useSyncExternalStore } from "react";
@@ -30,7 +31,7 @@ export function useRowVirtualizer(grid: GridInstance): readonly VirtualItem[] {
 
 export function useColumnVirtualizer(
   grid: GridInstance,
-): readonly VirtualItem[] {
+): readonly VirtualColumn[] {
   return useSyncExternalStore(
     grid.subscribe,
     grid.getVirtualColumns,

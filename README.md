@@ -3,11 +3,12 @@
 A headless, virtualized data grid engine for React where accessibility is a
 requirement, not a feature flag.
 
-> **Status: alpha.** `0.1.0-alpha.0` is the first prerelease, published under
-> the `alpha` tag. The API will change; pin the exact version.
+> **Status: beta.** Everything planned for 1.0 is in and the API is meant to be
+> final. Manual screen-reader passes are
+> [still to do](https://riz007.github.io/gridwright/guide/accessibility#before-1-0).
 
 ```bash
-npm install @gridwright-js/react@alpha
+npm install @gridwright-js/react
 ```
 
 **[Documentation and live demo](https://riz007.github.io/gridwright/)**
@@ -26,7 +27,7 @@ already use.
 
 - Fixed and measured row heights (Fenwick tree, O(log n) lookups), with scroll
   compensation when a row above the viewport changes size
-- Horizontal virtualization
+- Horizontal virtualization, with pinned columns on either side
 - Scaled scrolling past the browser's maximum element height (tested at 1M rows)
 - The focused cell stays mounted however far you scroll, so focus is never
   dropped to `<body>`
@@ -35,9 +36,9 @@ already use.
 - Copy as TSV + HTML, paste with a real TSV parser (quoted tabs and newlines
   survive), Excel-style tiling into a selected range
 - SSR: a deterministic first window that hydrates without mismatches
-
-Not yet: editing, live-region announcements, column pinning/resize/reorder,
-sort and filter hooks.
+- Column resizing and reordering by mouse and keyboard, sorting and filtering
+  without copying your data, cell editing, and right-to-left layouts
+- A polite live region for selection size, sorting, edits and column changes
 
 ## Sketch
 
@@ -123,7 +124,7 @@ pnpm docs:dev     # documentation site on http://localhost:5277
 ```
 
 ```bash
-pnpm bench        # performance budgets; see packages/bench/README.md
+pnpm bench        # performance budgets; --compare adds AG Grid and TanStack
 ```
 
 ```bash
@@ -133,6 +134,17 @@ pnpm format       # Prettier; CI runs format:check and fails on drift
 ```bash
 pnpm run ci       # everything CI runs (plain `pnpm ci` is pnpm's clean install)
 ```
+
+## Releasing
+
+```bash
+pnpm release:version 1.0.0-beta.1   # sets both packages; then update CHANGELOG.md
+```
+
+Commit, tag it `v1.0.0-beta.1` and push the tag. The release workflow runs CI
+and publishes both packages. It needs this repository set up as a
+[trusted publisher](https://docs.npmjs.com/trusted-publishers) for each package
+on npm.
 
 ## License
 

@@ -1,10 +1,13 @@
 // Shared by the page and the runner, so the URL is the single description of
 // what is being measured.
 
-export const LIBRARIES = ["gridwright"] as const;
+export const LIBRARIES = ["gridwright", "ag-grid", "tanstack"] as const;
 export type Library = (typeof LIBRARIES)[number];
 
 export type RowMode = "fixed" | "variable";
+
+/** Scroll direction. */
+export type Axis = "x" | "y";
 
 /**
  * How gridwright measures variable rows. `shared` is what @gridwright-js/react
@@ -19,6 +22,9 @@ export interface Scenario {
   cols: number;
   mode: RowMode;
   measure: MeasureStrategy;
+  axis: Axis;
+  /** Columns pinned on each side. */
+  pin: number;
 }
 
 export function scenarioToQuery(s: Scenario): string {
@@ -29,6 +35,8 @@ export function scenarioToQuery(s: Scenario): string {
     mode: s.mode,
   });
   if (s.mode === "variable") params.set("measure", s.measure);
+  if (s.axis === "x") params.set("axis", "x");
+  if (s.pin > 0) params.set("pin", String(s.pin));
   return `?${params}`;
 }
 
@@ -45,12 +53,17 @@ export function scenarioFromQuery(query: string): Scenario {
     cols: positiveInt(params.get("cols"), 50),
     mode: params.get("mode") === "variable" ? "variable" : "fixed",
     measure,
+    axis: params.get("axis") === "x" ? "x" : "y",
+    pin: positiveInt(params.get("pin"), 0),
   };
 }
 
 export function scenarioLabel(s: Scenario): string {
-  const mode = s.mode === "variable" ? `variable/${s.measure}` : "fixed";
-  return `${s.lib} ${formatCount(s.rows)}×${s.cols} ${mode}`;
+  const parts = [s.lib, `${formatCount(s.rows)}×${s.cols}`, s.mode];
+  if (s.measure !== "shared") parts[2] += `/${s.measure}`;
+  if (s.pin > 0) parts.push(`${s.pin}+${s.pin} pinned`);
+  if (s.axis === "x") parts.push("sideways");
+  return parts.join(" ");
 }
 
 export function formatCount(n: number): string {
